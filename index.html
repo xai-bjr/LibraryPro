@@ -62,7 +62,7 @@
             <p class="lead">I previously developed LibraryPro as a desktop library-management project. Its original source was later lost, so I rebuilt the application as a new Flask + SQLite system. The repository now contains the new source code, setup instructions, role-aware staff access, catalogue and member workflows, circulation, fines, reports, database backups, and automated tests. The reconstruction preserves the original project direction but is not the recovered old code.</p>
             <div class="hero-actions">
               <a class="button primary" href="#scope">Explore the original scope</a>
-              <a class="button secondary" href="https://github.com/xai-bjr/LibraryPro" target="_blank" rel="noopener noreferrer">Open project archive ↗</a>
+              <a class="button secondary" href="https://github.com/xai-bjr/LibraryPro" target="_blank" rel="noopener noreferrer">Open source and setup ↗</a>
             </div>
             <div class="hero-foot">A transparent record of previous work · no current installer</div>
           </div>
@@ -94,7 +94,7 @@
           <article class="card reveal"><span class="number">08</span><h3>Backup and restore</h3><p>Local database backup and restore workflows were part of the earlier design notes.</p></article>
           <article class="card reveal"><span class="number">09</span><h3>Quality and maintainability</h3><p>The project direction aimed for separated application layers, reusable services, validation, and automated checks.</p></article>
         </div>
-        <div class="section-note reveal"><strong>Historical scope note:</strong> These descriptions reflect the previous project's goals and development notes. They are not a claim that a working build is currently available or that every listed behaviour has been re-tested.</div>
+        <div class="section-note reveal"><strong>Implementation note:</strong> The current Flask rebuild implements the main workflows described here. The README and automated tests document the current implementation; this page separately preserves the history of the original source loss.</div>
       </div>
     </section>
 
@@ -103,7 +103,7 @@
         <div class="section-head reveal">
           <p class="eyebrow">02 / Workflow design</p>
           <h2>One connected library process.</h2>
-          <p>The original product direction focused on linking everyday library tasks into a coherent sequence instead of treating each screen as an isolated form.</p>
+          <p>The rebuilt application links everyday staff tasks into a connected workflow instead of treating each screen as an isolated form.</p>
         </div>
         <div class="steps">
           <article class="step reveal"><span class="step-no">STEP 01</span><h3>Register</h3><p>Create and maintain book records, member profiles, categories, and access roles.</p></article>
@@ -150,8 +150,10 @@
           <div class="status-row"><span>Original application source</span><strong>Lost / deleted</strong></div>
           <div class="status-row"><span>Public repository</span><strong>App source + tests + documentation</strong></div>
           <div class="status-row"><span>New implementation</span><strong>Flask + SQLite source published</strong></div>
-          <div class="status-row"><span>Automated tests</span><strong>Passed on Python 3.10–3.12</strong></div>
-          <div class="status-row"><span>Next step</span><strong>Run tests and deploy locally</strong></div>
+          <div class="status-row"><span>Automated tests</span><strong>16 tests · Python 3.10–3.12 passed</strong></div>
+          <div class="status-row"><span>Container checks</span><strong>Docker build and Compose passed</strong></div>
+          <div class="status-row"><span>Deployment status</span><strong>Container-ready · not hosted</strong></div>
+          <div class="status-row"><span>Next step</span><strong>Operational pilot and HTTPS deployment</strong></div>
         </div>
       </div>
     </section>
@@ -160,16 +162,16 @@
       <div class="container">
         <div class="section-head reveal">
           <p class="eyebrow">05 / Rebuild direction</p>
-          <h2>Make the next version more recoverable.</h2>
-          <p>The first reconstruction now includes the core operating workflows. The next stage is to run the test suite, exercise the system with sample data, and harden deployment before using real library records.</p>
+          <h2>Move from beta to a controlled library pilot.</h2>
+          <p>The rebuilt source, 16 automated tests, Docker image, and Compose configuration are now in place. Before real member records are used, the next stage is a supervised pilot, a tested recovery drill, and a secure HTTPS deployment with monitoring and retention rules.</p>
         </div>
         <div class="checklist">
-          <div class="check reveal"><i>01</i><div><strong>Recreate the source structure</strong><span>Separate UI, services, data access, configuration, and tests.</span></div></div>
-          <div class="check reveal"><i>02</i><div><strong>Design the data model</strong><span>Define books, copies, members, loans, fines, users, and audit records.</span></div></div>
-          <div class="check reveal"><i>03</i><div><strong>Rebuild core workflows</strong><span>Implement authentication, catalogue, member management, circulation, and reporting.</span></div></div>
-          <div class="check reveal"><i>04</i><div><strong>Test and review security</strong><span>Add automated tests, validate permissions, and review data-handling boundaries.</span></div></div>
-          <div class="check reveal"><i>05</i><div><strong>Protect project history</strong><span>Use Git commits, remote backups, tagged releases, and documented recovery procedures.</span></div></div>
-          <div class="check reveal"><i>06</i><div><strong>Publish a verifiable release</strong><span>Include setup instructions, dependencies, test results, and a tested installer only when ready.</span></div></div>
+          <div class="check reveal"><i>01</i><div><strong>Run an end-to-end library pilot</strong><span>Exercise registration, issue, return, renewal, fines, and reports with sample data.</span></div></div>
+          <div class="check reveal"><i>02</i><div><strong>Review data and privacy rules</strong><span>Confirm member-data access, retention, exports, and staff responsibilities.</span></div></div>
+          <div class="check reveal"><i>03</i><div><strong>Validate restore procedures</strong><span>Restore a backup into a separate environment and verify the records before go-live.</span></div></div>
+          <div class="check reveal"><i>04</i><div><strong>Complete a security review</strong><span>Review account policy, HTTPS proxy configuration, host access, and operational procedures.</span></div></div>
+          <div class="check reveal"><i>05</i><div><strong>Protect live data</strong><span>Schedule off-host backups and record a repeatable disaster-recovery drill.</span></div></div>
+          <div class="check reveal"><i>06</i><div><strong>Deploy and monitor a release</strong><span>Configure HTTPS, persistent storage, health monitoring, and a versioned release process.</span></div></div>
         </div>
       </div>
     </section>
@@ -179,7 +181,7 @@
         <div class="contact reveal">
           <p class="eyebrow">Project discussion</p>
           <h2>The work is part of the story—even when the source is gone.</h2>
-          <p>For questions about the previous LibraryPro project, its design direction, or a possible reconstruction, contact TechValorPK. The current repository is an archive and does not distribute the original application.</p>
+          <p>For questions about the rebuilt LibraryPro application, setup, or deployment, contact TechValorPK. The repository now contains a new working implementation; the original desktop source remains unrecoverable.</p>
           <div class="hero-actions">
             <a class="button primary" href="mailto:bjr.xai@gmail.com?subject=LibraryPro%20Project%20Discussion">Email TechValorPK ↗</a>
             <a class="button secondary" href="https://github.com/xai-bjr/LibraryPro" target="_blank" rel="noopener noreferrer">Review the public archive ↗</a>
@@ -193,7 +195,7 @@
   <footer>
     <div class="container">
       <div class="footer">
-        <div><a class="brand" href="#top"><span class="brand-mark">LP</span><span>LIBRARYPRO<small>PROJECT HISTORY ARCHIVE</small></span></a><p>Original source lost. Project history preserved.</p></div>
+        <div><a class="brand" href="#top"><span class="brand-mark">LP</span><span>LIBRARYPRO<small>FLASK + SQLITE LIBRARY SYSTEM</small></span></a><p>Original source lost. New implementation maintained.</p></div>
         <nav class="footer-links" aria-label="Footer navigation"><a href="#scope">Original scope</a><a href="#history">What happened</a><a href="#rebuild">Rebuild direction</a><a href="https://github.com/xai-bjr" target="_blank" rel="noopener noreferrer">GitHub profile ↗</a></nav>
       </div>
       <div class="copyright">© <span id="year"></span> TECHVALORPK · LIBRARYPRO RECONSTRUCTION · LOCAL SETUP REQUIRED</div>

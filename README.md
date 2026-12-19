@@ -100,7 +100,7 @@ Create backups from **Settings & backups** while signed in as an administrator. 
 python -m unittest discover -s tests -v
 ~~~
 
-The test suite covers sign-in and throttling, session persistence, dashboard and security headers, CSRF validation, borrowing limits, renewals, circulation, partial fine payments, role restrictions, CSV formula-injection protection, backup restore, corrupt-backup rejection, audit events, and inactive-member checks.
+The 16 test methods cover sign-in and throttling, session persistence, dashboard and security headers, CSRF validation, borrowing limits, concurrent issue attempts, renewals, circulation, partial fine payments, password changes, role restrictions, CSV formula-injection protection, backup restore, corrupt-backup rejection, audit events, inactive-member checks, member history, and legacy-database migration.
 
 ## Production deployment
 
@@ -162,6 +162,10 @@ LibraryPro/
 │   │   ├── app.css
 │   │   └── app.js
 │   └── templates/
+│       ├── password_change.html
+│       └── fine_payment.html
+├── Dockerfile
+├── compose.yaml
 ├── tests/
 │   └── test_app.py
 ├── instance/             # created locally; ignored by Git
