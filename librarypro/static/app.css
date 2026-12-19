@@ -16,3 +16,15 @@ input,select,textarea{min-width:0;width:100%;padding:10px 12px;border:1px solid 
 @media(max-width:1100px){.sidebar{width:220px}.main-area{margin-left:220px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric-grid.compact-metrics{max-width:100%}}
 @media(max-width:760px){.sidebar{position:relative;width:auto;height:auto;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line)}.sidebar .brand{padding:0}.workspace-label,.sidebar-bottom{display:none}.side-nav{display:flex;gap:5px;overflow-x:auto;margin-top:9px;padding-bottom:2px}.side-nav a{flex:none;padding:7px 9px;white-space:nowrap}.main-area{margin-left:0;min-height:calc(100vh - 65px)}.topbar{height:56px;padding:0 18px}.page-content{padding:25px 18px 38px}.page-heading{align-items:flex-start;flex-direction:column;margin-bottom:20px}.app-footer{padding:15px 18px;flex-direction:column}.report-grid,.settings-grid{grid-template-columns:1fr}.finance-panel{align-items:flex-start;flex-direction:column}.finance-stats{width:100%;justify-content:space-between;gap:12px}.quick-links{grid-template-columns:1fr}}
 @media(max-width:520px){.top-actions .today-pill{display:none}.metric-grid{gap:8px}.metric-card{padding:14px}.metric-card>strong{font-size:24px}.metric-card>small{font-size:9px}.form-grid{grid-template-columns:1fr}.field.span-2{grid-column:auto}.form-panel{padding:18px}.toolbar{align-items:flex-start;flex-direction:column}.search-form{width:100%}.search-form input{width:100%;flex:1}.finance-stats strong{font-size:14px}.panel-head{padding:17px}.login-card{padding:24px}}
+
+
+/* Fine payment history and disaster-recovery controls */
+.backup-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.backup-actions form{margin:0}
+.payment-layout{display:grid;grid-template-columns:minmax(300px,.9fr) minmax(400px,1.1fr);gap:14px;align-items:start}
+.payment-summary{padding:24px}.payment-summary h2{margin:7px 0 2px;font-size:22px;letter-spacing:-.04em}.payment-summary>p{margin:0;color:var(--muted);font-size:11px}
+.payment-numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:22px 0;padding:15px 0;border-block:1px solid var(--line)}
+.payment-numbers small,.payment-numbers strong{display:block}.payment-numbers small{color:var(--dim);font-size:9px}.payment-numbers strong{margin-top:5px;font-size:17px}.payment-numbers .remaining strong{color:var(--amber)}
+.payment-form{display:grid;gap:13px}.payment-form label{display:grid;gap:7px;color:#adbdcf;font-size:10px;font-weight:700}.payment-form .optional{color:var(--dim);font-weight:400}.payment-history{overflow:hidden}.payment-history .panel-head{padding:20px 20px 15px}
+.admin-audit{margin-top:15px}
+@media(max-width:980px){.payment-layout{grid-template-columns:1fr}}
+@media(max-width:520px){.payment-numbers{gap:6px;padding:12px 0}.payment-numbers strong{font-size:14px}.backup-actions{justify-content:flex-end}}

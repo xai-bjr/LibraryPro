@@ -19,6 +19,7 @@
       <a href="{{ url_for('librarypro.loans') }}" class="{% if request.endpoint in ['librarypro.loans','librarypro.new_loan'] %}active{% endif %}"><span>⇄</span> Circulation</a>
       <a href="{{ url_for('librarypro.fines') }}" class="{% if request.endpoint in ['librarypro.fines'] %}active{% endif %}"><span>＄</span> Fines</a>
       <a href="{{ url_for('librarypro.reports') }}" class="{% if request.endpoint in ['librarypro.reports','librarypro.export_report'] %}active{% endif %}"><span>▥</span> Reports</a>
+      {% if g.user and g.user['role'] == 'admin' %}<a href="{{ url_for('librarypro.audit_log') }}" class="{% if request.endpoint == 'librarypro.audit_log' %}active{% endif %}"><span>≋</span> Audit log</a>{% endif %}
     </nav>
     {% if g.user and g.user['role'] == 'admin' %}
     <div class="workspace-label admin-label">ADMINISTRATION</div>

@@ -1,6 +1,6 @@
 import os
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 
 import click
@@ -15,6 +15,9 @@ def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("LIBRARYPRO_SECRET_KEY") or secrets.token_hex(32),
+        SESSION_COOKIE_NAME="librarypro_session",
+        SESSION_REFRESH_EACH_REQUEST=True,
+        MAX_CONTENT_LENGTH=8 * 1024 * 1024,
         DATABASE=os.environ.get(
             "LIBRARYPRO_DATABASE",
             os.path.join(app.instance_path, "librarypro.sqlite3"),
@@ -25,15 +28,30 @@ def create_app(test_config=None):
         ),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=os.environ.get("LIBRARYPRO_COOKIE_SECURE", "0") == "1",
-        PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
+        SESSION_COOKIE_SECURE=(
+            os.environ.get("LIBRARYPRO_COOKIE_SECURE", "1" if os.environ.get("LIBRARYPRO_ENV") == "production" else "0") == "1"
+        ),
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+        SESSION_PERMANENT=True,
+        LOGIN_RATE_LIMIT=5,
+        LOGIN_RATE_WINDOW=900,
+        LOGIN_RATE_LOCK=900,
         WTF_CSRF_ENABLED=True,
     )
     if test_config:
         app.config.update(test_config)
 
+    if os.environ.get("LIBRARYPRO_ENV", "development").lower() == "production":
+        configured_secret = os.environ.get("LIBRARYPRO_SECRET_KEY", "")
+        if len(configured_secret) < 32:
+            raise RuntimeError("Production requires LIBRARYPRO_SECRET_KEY with at least 32 characters.")
+        if not app.config["SESSION_COOKIE_SECURE"]:
+            raise RuntimeError("Production sessions must use secure cookies over HTTPS.")
+
     os.makedirs(app.instance_path, exist_ok=True)
     os.makedirs(app.config["BACKUP_DIR"], exist_ok=True)
+    if app.config["DATABASE"] != ":memory:":
+        os.makedirs(os.path.dirname(os.path.abspath(app.config["DATABASE"])), exist_ok=True)
 
     @app.before_request
     def load_user_and_check_csrf():
@@ -69,6 +87,7 @@ def create_app(test_config=None):
 
     @app.after_request
     def add_security_headers(response):
+        response.headers.setdefault("Cache-Control", "no-store")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")

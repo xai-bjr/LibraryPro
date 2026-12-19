@@ -1,0 +1,25 @@
+services:
+  librarypro:
+    build: .
+    image: librarypro:latest
+    restart: unless-stopped
+    environment:
+      LIBRARYPRO_ENV: production
+      LIBRARYPRO_COOKIE_SECURE: "1"
+      LIBRARYPRO_SECRET_KEY: ${LIBRARYPRO_SECRET_KEY:?Set LIBRARYPRO_SECRET_KEY before starting}
+      LIBRARYPRO_DATABASE: /data/librarypro.sqlite3
+      LIBRARYPRO_BACKUP_DIR: /data/backups
+    volumes:
+      - librarypro-data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    cap_drop:
+      - ALL
+
+volumes:
+  librarypro-data:

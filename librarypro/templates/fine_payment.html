@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Record fine payment{% endblock %}
+{% block breadcrumb %}Fines / Payment{% endblock %}
+{% block content %}
+<section class="page-heading"><div><div class="eyebrow">FINE COLLECTION</div><h1>Record a payment</h1><p>Record a full or partial settlement and keep a payment history for this fine.</p></div><a class="button secondary" href="{{ url_for('librarypro.fines') }}">← Back to fines</a></section>
+<section class="payment-layout">
+  <article class="panel payment-summary">
+    <div class="eyebrow">FINE ACCOUNT</div>
+    <h2>{{ fine.member_name }}</h2>
+    <p>{{ fine.member_code }} · {{ fine.book_title }}</p>
+    <div class="payment-numbers">
+      <div><small>Total fine</small><strong>{{ "%.2f"|format(fine.amount) }}</strong></div>
+      <div><small>Already paid</small><strong>{{ "%.2f"|format(fine.paid_amount) }}</strong></div>
+      <div class="remaining"><small>Remaining</small><strong>{{ "%.2f"|format(remaining) }}</strong></div>
+    </div>
+    <form method="post" class="payment-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Payment amount<input type="number" name="amount" min="0.01" max="{{ '%.2f'|format(remaining) }}" step="0.01" value="{{ '%.2f'|format(remaining) }}" required></label>
+      <label>Payment method<select name="method"><option value="cash">Cash</option><option value="bank_transfer">Bank transfer</option><option value="card">Card</option><option value="other">Other</option></select></label>
+      <label>Reference / receipt number <span class="optional">(optional)</span><input name="reference" maxlength="120" placeholder="Receipt number or transaction reference"></label>
+      <div class="form-actions"><a class="button secondary" href="{{ url_for('librarypro.fines') }}">Cancel</a><button class="button primary" type="submit">Save payment →</button></div>
+    </form>
+  </article>
+  <article class="panel payment-history">
+    <div class="panel-head"><div><div class="eyebrow">TRANSACTION RECORD</div><h2>Payment history</h2></div><span class="record-count">{{ payments|length }} payment(s)</span></div>
+    {% if payments %}
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Staff</th><th>Reference</th></tr></thead><tbody>
+      {% for payment in payments %}<tr><td>{{ payment.received_at }}</td><td>{{ "%.2f"|format(payment.amount) }}</td><td>{{ payment.method|replace('_',' ')|title }}</td><td>{{ payment.received_by_name or '—' }}</td><td>{{ payment.reference or '—' }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty-state"><strong>No payments recorded</strong><p>This fine has not received any payments yet.</p></div>{% endif %}
+  </article>
+</section>
+{% endblock %}

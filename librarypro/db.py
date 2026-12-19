@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS loans (
     due_date TEXT NOT NULL,
     return_date TEXT,
     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'returned')),
+    renewal_count INTEGER NOT NULL DEFAULT 0 CHECK (renewal_count >= 0),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -62,6 +63,23 @@ CREATE TABLE IF NOT EXISTS fines (
     status TEXT NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid', 'partial', 'paid')),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     paid_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS fine_payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    fine_id INTEGER NOT NULL REFERENCES fines(id) ON DELETE RESTRICT,
+    amount REAL NOT NULL CHECK (amount > 0),
+    received_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    method TEXT NOT NULL DEFAULT 'cash',
+    reference TEXT NOT NULL DEFAULT '',
+    received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+    attempt_key TEXT PRIMARY KEY,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    window_started REAL NOT NULL,
+    locked_until REAL NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS settings (
@@ -82,6 +100,8 @@ CREATE INDEX IF NOT EXISTS idx_members_name ON members(full_name);
 CREATE INDEX IF NOT EXISTS idx_loans_status_due ON loans(status, due_date);
 CREATE INDEX IF NOT EXISTS idx_loans_member ON loans(member_id);
 CREATE INDEX IF NOT EXISTS idx_fines_status ON fines(status);
+CREATE INDEX IF NOT EXISTS idx_fine_payments_fine ON fine_payments(fine_id);
+CREATE INDEX IF NOT EXISTS idx_audit_log_created ON audit_log(created_at);
 """
 
 
@@ -108,12 +128,18 @@ def close_db(_error=None):
 def init_db():
     db = get_db()
     db.executescript(SCHEMA)
+    loan_columns = {row["name"] for row in db.execute("PRAGMA table_info(loans)").fetchall()}
+    if "renewal_count" not in loan_columns:
+        db.execute("ALTER TABLE loans ADD COLUMN renewal_count INTEGER NOT NULL DEFAULT 0")
+    db.execute("PRAGMA user_version = 2")
     db.executemany(
         "INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)",
         [
             ("loan_period_days", "14"),
             ("fine_per_day", "10"),
             ("library_name", "LibraryPro Library"),
+            ("max_active_loans_per_member", "5"),
+            ("max_renewals", "2"),
         ],
     )
     db.commit()

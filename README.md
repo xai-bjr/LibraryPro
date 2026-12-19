@@ -11,11 +11,15 @@ LibraryPro is a local-first library management application rebuilt as a clean im
 - Book catalogue: create, search, edit, copy availability, and protected deletion.
 - Member records: create, search, edit, and activate/deactivate accounts.
 - Circulation: issue an available copy to an active member, set a due date, and record returns.
-- Fine handling: calculate overdue fines on return using the configured daily rate and record full settlement.
+- Fine handling: calculate overdue fines on return, accept partial or full payments, and preserve a payment ledger with method and receipt reference.
+- Renewals and borrowing limits: enforce configurable member loan limits and per-loan renewal limits.
+- Audit log: view recent staff actions, circulation changes, settings updates, and recovery events.
 - Reports: category breakdown, popular titles, finance summary, and CSV export of circulation history.
 - Administration: staff account creation/deactivation and borrowing-rule settings.
-- Database backup: create a consistent SQLite backup and download it from the admin screen.
-- CSRF protection, password hashing, role checks, parameterised SQL, foreign-key constraints, security headers, and automated tests.
+- Database backup and restore: create/download consistent SQLite backups, validate integrity before restore, and automatically create a pre-restore recovery copy.
+- Security controls: CSRF protection, hashed passwords, administrator/librarian permissions, 5-failure login throttling, permanent eight-hour sessions, secure production-cookie enforcement, parameterised SQL, foreign-key constraints, security headers, request-size limits, and automated tests.
+- Concurrency controls: write-locked issue/return/renewal/payment operations, conditional inventory updates, and a configurable SQLite busy timeout.
+- CSV export protects spreadsheet users against formula-injection cells.
 
 ## Requirements
 
@@ -94,9 +98,44 @@ Create backups from **Settings & backups** while signed in as an administrator. 
 python -m unittest discover -s tests -v
 ~~~
 
-The test suite covers sign-in, dashboard access, CSRF validation, circulation and fine calculations, role restrictions, CSV export, and database backup creation.
+The test suite covers sign-in and throttling, session persistence, dashboard and security headers, CSRF validation, borrowing limits, renewals, circulation, partial fine payments, role restrictions, CSV formula-injection protection, backup restore, corrupt-backup rejection, audit events, and inactive-member checks.
 
-## Private-network use
+## Production deployment
+
+The repository includes a non-root Docker image and Compose configuration. Production mode refuses to start without a persistent secret of at least 32 characters and secure cookies.
+
+1. Put a 32-byte-or-longer random secret in the deployment environment as LIBRARYPRO_SECRET_KEY.
+2. Place the application behind an HTTPS reverse proxy. Do not expose the container's HTTP port directly to the internet.
+3. Start it with Docker Compose. The database and backup directory live in a persistent named volume.
+4. Create the first administrator inside the running container using the CLI command below.
+5. Back up the persistent volume separately and periodically test a restore.
+
+~~~bash
+export LIBRARYPRO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+docker compose up --build -d
+docker compose exec librarypro flask --app app create-admin
+~~~
+
+The Compose port binds to 127.0.0.1:8000 for a local HTTPS reverse proxy to reach. The repository contains deployment configuration but does **not** deploy or host a public instance by itself. Configure DNS, TLS, firewall policy, monitoring, and off-host backups in your hosting environment.
+
+For a Windows server without Docker, install dependencies and run Waitress behind a trusted HTTPS reverse proxy:
+
+~~~powershell
+$env:LIBRARYPRO_SECRET_KEY = (py -c "import secrets; print(secrets.token_hex(32))")
+$env:LIBRARYPRO_ENV = "production"
+$env:LIBRARYPRO_COOKIE_SECURE = "1"
+waitress-serve --host=127.0.0.1 --port=5000 wsgi:app
+~~~
+
+On Linux, Gunicorn can serve WSGI behind an HTTPS reverse proxy:
+
+~~~bash
+export LIBRARYPRO_ENV=production
+export LIBRARYPRO_COOKIE_SECURE=1
+gunicorn --workers 2 --threads 4 --bind 127.0.0.1:8000 wsgi:app
+~~~
+
+## Private-network development use
 
 By default the development server listens only on 127.0.0.1. For a small, trusted LAN test only, you can run:
 
@@ -131,6 +170,8 @@ LibraryPro/
 
 - No default administrator password is shipped. Create the initial administrator through the CLI.
 - The application currently supports one local SQLite database file. It is intended for a small library or a controlled pilot, not as a multi-tenant hosted SaaS platform.
+- SQLite is suitable for a small library deployment. For a larger multi-branch organisation or high write concurrency, migrate to PostgreSQL before scaling out.
+- Existing historical fine balances are carried forward. Payments made before the payment-ledger feature do not have retroactive transaction rows.
 - Backups should be copied to a separate trusted device or storage location and periodically tested by restoring them to a separate instance.
 - Use real member data only after reviewing your local privacy, retention, and access-control requirements.
 
