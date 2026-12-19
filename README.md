@@ -1,30 +1,43 @@
-# LibraryPro — Interface Concept
+# LibraryPro — Historical Project Archive
 
-LibraryPro is a visual concept for a library-management application. The public repository currently contains a **single-page HTML showcase**.
+LibraryPro was a Python desktop library-management project developed by TechValorPK.
 
-## Repository status
+## What happened to the original source?
 
-This repository does **not** currently include the desktop application source, database implementation, migrations, automated tests, or a downloadable release. Feature names and interface screens on the page describe a proposed product direction; they should not be treated as verified implementation claims.
+The original LibraryPro application source code was later lost/deleted and is no longer available. This repository now preserves the project's identity, historical feature scope, and project presentation. It does **not** contain the original runnable desktop application, its database, original test suite, installation scripts, or a verified installer.
 
-Do not use this showcase to manage real library records or institutional data.
+This is a transparent project-history archive—not a downloadable software release.
 
-## Preview locally
+## Historical project scope
 
-```bash
-git clone https://github.com/xai-bjr/LibraryPro.git
-cd LibraryPro
-python -m http.server 8000
-```
+The previous LibraryPro project materials described work on:
 
-Open http://localhost:8000 in a browser.
+- A desktop interface built with Python and CustomTkinter
+- Local SQLite data storage
+- Library dashboard and catalogue workflows
+- Member records and membership rules
+- Book issue, return, and renewal workflows
+- Fine calculation and overdue tracking
+- Role-based access concepts
+- PDF/Excel reporting
+- Backup and restore workflows
 
-## Technology shown
+These points document the earlier project's scope and design. Because the source is unavailable, the current implementation status, security controls, and test coverage cannot be independently rechecked from this repository.
 
-- HTML5 and CSS
-- JavaScript
-- Three.js loaded from a CDN
-- Google Fonts loaded externally
+## Current repository contents
 
-## Project enquiries
+- `index.html` — historical project page and scope notes
+- `README.md` — project status and recovery context
 
-For discussion about the concept or a possible implementation, contact: bjr.xai@gmail.com
+There is no application source to install or execute here.
+
+## Rebuild direction
+
+A future reconstruction should use a clean source repository and include a reviewed data model, secure first-run account creation, implemented workflows, automated tests, backup/restore validation, dependency documentation, and a verifiable release process. Features should be marked complete only when the implementation can be inspected and tested.
+
+## Contact
+
+For questions about the previous work or a possible reconstruction:
+
+- Email: bjr.xai@gmail.com
+- Developer profile: https://github.com/xai-bjr
