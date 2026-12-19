@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block breadcrumb %}Reports{% endblock %}
+{% block content %}
+<section class="page-heading"><div><div class="eyebrow">LIBRARY INSIGHTS</div><h1>Reports</h1><p>A live summary of the catalogue, membership, circulation, and fine records.</p></div><a class="button primary" href="{{ url_for('librarypro.export_report') }}">↓ Export loan CSV</a></section>
+<section class="metric-grid">
+  <article class="metric-card"><div class="metric-top"><span>Catalogue titles</span><span class="metric-icon">▤</span></div><strong>{{ summary.titles }}</strong><small>{{ summary.copies }} physical copies</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Total members</span><span class="metric-icon blue">♙</span></div><strong>{{ summary.members }}</strong><small>Active and inactive accounts</small></article>
+  <article class="metric-card"><div class="metric-top"><span>All-time loans</span><span class="metric-icon violet">⇄</span></div><strong>{{ summary.loans_all }}</strong><small>{{ summary.loans_active }} currently active</small></article>
+  <article class="metric-card warning-card"><div class="metric-top"><span>Overdue now</span><span class="metric-icon amber">!</span></div><strong>{{ summary.loans_overdue }}</strong><small>Active loans past due date</small></article>
+</section>
+<section class="report-grid">
+  <article class="panel report-panel"><div class="panel-head"><div><div class="eyebrow">COLLECTION BREAKDOWN</div><h2>Books by category</h2></div></div>
+  {% if categories %}<div class="simple-table">{% for category in categories %}<div class="simple-row"><span>{{ category.category }}</span><strong>{{ category.titles }} titles</strong><small>{{ category.copies }} copies</small></div>{% endfor %}</div>{% else %}<div class="empty-small">No catalogue data yet.</div>{% endif %}</article>
+  <article class="panel report-panel"><div class="panel-head"><div><div class="eyebrow">MOST CIRCULATED</div><h2>Popular titles</h2></div></div>
+  {% if popular %}<div class="simple-table">{% for book in popular %}<div class="simple-row"><span><strong>{{ book.title }}</strong><small>{{ book.author }}</small></span><b class="count-chip">{{ book.issue_count }} issues</b></div>{% endfor %}</div>{% else %}<div class="empty-small">No circulation history yet.</div>{% endif %}</article>
+</section>
+<section class="panel finance-panel"><div><div class="eyebrow">FINE COLLECTION</div><h2>Payments overview</h2><p>These figures are based on recorded overdue fines and payments.</p></div><div class="finance-stats"><div><small>Fines issued</small><strong>{{ "%.2f"|format(summary.fine_total) }}</strong></div><div><small>Payments received</small><strong>{{ "%.2f"|format(summary.fine_paid) }}</strong></div><div><small>Outstanding</small><strong>{{ "%.2f"|format(summary.fine_total-summary.fine_paid) }}</strong></div></div></section>
+{% endblock %}

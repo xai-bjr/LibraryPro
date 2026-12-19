@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a2b">
+  <title>{% block title %}LibraryPro{% endblock %} · LibraryPro</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('librarypro.dashboard') }}"><span class="brand-mark">LP</span><span>LibraryPro<small>LIBRARY OPERATIONS</small></span></a>
+    <div class="workspace-label">WORKSPACE</div>
+    <nav class="side-nav" aria-label="Main navigation">
+      <a href="{{ url_for('librarypro.dashboard') }}" class="{% if request.endpoint == 'librarypro.dashboard' %}active{% endif %}"><span>▦</span> Overview</a>
+      <a href="{{ url_for('librarypro.books') }}" class="{% if request.endpoint in ['librarypro.books','librarypro.new_book','librarypro.edit_book'] %}active{% endif %}"><span>▤</span> Book catalogue</a>
+      <a href="{{ url_for('librarypro.members') }}" class="{% if request.endpoint in ['librarypro.members','librarypro.new_member','librarypro.edit_member'] %}active{% endif %}"><span>♙</span> Members</a>
+      <a href="{{ url_for('librarypro.loans') }}" class="{% if request.endpoint in ['librarypro.loans','librarypro.new_loan'] %}active{% endif %}"><span>⇄</span> Circulation</a>
+      <a href="{{ url_for('librarypro.fines') }}" class="{% if request.endpoint in ['librarypro.fines'] %}active{% endif %}"><span>＄</span> Fines</a>
+      <a href="{{ url_for('librarypro.reports') }}" class="{% if request.endpoint in ['librarypro.reports','librarypro.export_report'] %}active{% endif %}"><span>▥</span> Reports</a>
+    </nav>
+    {% if g.user and g.user['role'] == 'admin' %}
+    <div class="workspace-label admin-label">ADMINISTRATION</div>
+    <nav class="side-nav" aria-label="Administration">
+      <a href="{{ url_for('librarypro.users') }}" class="{% if request.endpoint in ['librarypro.users','librarypro.new_user'] %}active{% endif %}"><span>♧</span> Staff accounts</a>
+      <a href="{{ url_for('librarypro.settings_page') }}" class="{% if request.endpoint == 'librarypro.settings_page' %}active{% endif %}"><span>⚙</span> Settings & backups</a>
+    </nav>
+    {% endif %}
+    <div class="sidebar-bottom">
+      <div class="secure-note"><span class="secure-dot"></span><span>LOCAL DATABASE<br><small>Your records stay on this server</small></span></div>
+      <div class="user-mini">
+        <div class="avatar">{{ g.user['username'][0:1]|upper if g.user else 'L' }}</div>
+        <div class="user-mini-text"><strong>{{ g.user['username'] if g.user else 'Staff' }}</strong><small>{{ g.user['role']|title if g.user else 'Signed out' }}</small></div>
+        {% if g.user %}<form method="post" action="{{ url_for('librarypro.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-button" title="Sign out" aria-label="Sign out">↗</button></form>{% endif %}
+      </div>
+    </div>
+  </aside>
+  <div class="main-area">
+    <header class="topbar">
+      <div class="crumb"><span>LibraryPro</span><b>/</b><strong>{% block breadcrumb %}Workspace{% endblock %}</strong></div>
+      <div class="top-actions"><span class="today-pill">{{ now_date }}</span><span class="role-pill">{{ g.user['role']|title if g.user else 'Guest' }}</span></div>
+    </header>
+    <main class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash {{ category }}" role="status">{{ message }}<button type="button" class="flash-close" aria-label="Dismiss">×</button></div>{% endfor %}</div>{% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="app-footer"><span>LIBRARYPRO · LOCAL LIBRARY MANAGEMENT</span><span>Keep the catalogue clear. Keep the records accurate.</span></footer>
+  </div>
+</body>
+</html>

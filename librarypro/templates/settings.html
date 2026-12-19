@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Settings & backups{% endblock %}
+{% block breadcrumb %}Settings & backups{% endblock %}
+{% block content %}
+<section class="page-heading"><div><div class="eyebrow">ADMINISTRATION</div><h1>Settings & backups</h1><p>Configure borrowing rules and protect your local library database.</p></div></section>
+<section class="settings-grid">
+  <article class="panel settings-panel"><div class="panel-head"><div><div class="eyebrow">LIBRARY CONFIGURATION</div><h2>Borrowing rules</h2></div></div>
+    <form method="post" action="{{ url_for('librarypro.settings_page') }}" class="form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Library name<input name="library_name" value="{{ library_name }}" required maxlength="100"></label>
+      <label>Default loan period (days)<input type="number" name="loan_period_days" value="{{ loan_period_days }}" min="1" max="365" required></label>
+      <label>Fine per overdue day<input type="number" name="fine_per_day" value="{{ fine_per_day }}" min="0" max="100000" step="0.01" required></label>
+      <button class="button primary" type="submit">Save settings →</button>
+    </form>
+    <p class="help-note">The fine rate is applied when a book is returned. Updating it does not change fines that have already been recorded.</p>
+  </article>
+  <article class="panel settings-panel"><div class="panel-head"><div><div class="eyebrow">DATA PROTECTION</div><h2>Database backups</h2></div><span class="metric-icon mint">⌁</span></div>
+    <p class="muted">Create a consistent copy of your SQLite database. Store a second copy outside this computer for disaster recovery.</p>
+    <form method="post" action="{{ url_for('librarypro.create_backup') }}" data-confirm="Create a new SQLite database backup now?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button primary" type="submit">＋ Create backup</button></form>
+    <div class="backup-list"><h3>Available backups</h3>{% if backups %}{% for backup in backups %}<div class="backup-row"><span><strong>{{ backup }}</strong><small>Local backup file</small></span><a class="mini-action" href="{{ url_for('librarypro.download_backup', filename=backup) }}">Download ↓</a></div>{% endfor %}{% else %}<div class="empty-small">No backups have been created yet.</div>{% endif %}</div>
+    <p class="help-note">Backups contain personal member data. Keep them in a restricted location and do not publish them to GitHub.</p>
+  </article>
+</section>
+<section class="panel admin-note"><div class="eyebrow">ACCESS CONTROL</div><h2>Staff roles</h2><p><strong>Administrator</strong> — full access to records, staff accounts, settings, and backups.</p><p><strong>Librarian</strong> — manages books, members, loans, fines, and reports. Librarians cannot create staff accounts or change system settings.</p><a class="text-link" href="{{ url_for('librarypro.users') }}">Manage staff accounts →</a></section>
+{% endblock %}

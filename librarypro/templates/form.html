@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block breadcrumb %}{{ page_title }}{% endblock %}
+{% block content %}
+<section class="page-heading narrow-heading"><div><div class="eyebrow">LIBRARY MANAGEMENT</div><h1>{{ page_title }}</h1><p>{{ page_subtitle }}</p></div></section>
+<section class="panel form-panel">
+  <form method="post" action="{{ form_action }}" class="record-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      {% for field in fields %}
+      <label class="field {% if field.type == 'textarea' %}span-2{% endif %}">
+        <span>{{ field.label }}{% if field.required %}<em>*</em>{% endif %}</span>
+        {% if field.type == 'select' %}
+          <select name="{{ field.name }}" {% if field.required %}required{% endif %}>
+            {% for value, label in field.options %}<option value="{{ value }}" {% if value|string == field.value|string %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        {% elif field.type == 'textarea' %}
+          <textarea name="{{ field.name }}" rows="3" {% if field.required %}required{% endif %} placeholder="{{ field.placeholder or '' }}">{{ field.value or '' }}</textarea>
+        {% else %}
+          <input type="{{ field.type or 'text' }}" name="{{ field.name }}" value="{{ field.value or '' }}" {% if field.required %}required{% endif %} {% if field.min is defined %}min="{{ field.min }}"{% endif %} {% if field.max is defined %}max="{{ field.max }}"{% endif %} {% if field.minlength is defined %}minlength="{{ field.minlength }}"{% endif %} {% if field.maxlength is defined %}maxlength="{{ field.maxlength }}"{% endif %} placeholder="{{ field.placeholder or '' }}">
+        {% endif %}
+      </label>
+      {% endfor %}
+    </div>
+    <div class="form-actions"><a class="button secondary" href="{{ cancel_url }}">Cancel</a><button class="button primary" type="submit">{{ submit_label }} <span>→</span></button></div>
+  </form>
+</section>
+{% endblock %}
