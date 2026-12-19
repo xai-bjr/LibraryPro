@@ -9,7 +9,7 @@
 <section class="panel table-panel">
   <div class="toolbar">
     {% if search %}<form method="get" class="search-form"><input type="search" name="q" value="{{ search_value }}" placeholder="{{ search_placeholder }}" aria-label="Search records"><button class="button secondary" type="submit">Search</button>{% if search_value %}<a class="text-link" href="{{ request.path }}">Clear</a>{% endif %}</form>
-    {% elif filter_options %}<form method="get" class="filter-form" data-auto-submit><label for="statusFilter">Show</label><select name="{{ filter_name }}" id="statusFilter" onchange="this.form.submit()">{% for value, label in filter_options %}<option value="{{ value }}" {% if value == filter_value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form>{% endif %}
+    {% elif filter_options %}<form method="get" class="filter-form" data-auto-submit><label for="statusFilter">Show</label><select name="{{ filter_name }}" id="statusFilter">{% for value, label in filter_options %}<option value="{{ value }}" {% if value == filter_value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form>{% endif %}
     <span class="record-count">{{ rows|length }} record{{ '' if rows|length == 1 else 's' }}</span>
   </div>
   {% if rows %}<div class="table-wrap"><table><thead><tr>{% for key, label in columns %}<th>{{ label }}</th>{% endfor %}{% if rows[0]._actions is defined %}<th class="actions-col">Actions</th>{% endif %}</tr></thead>

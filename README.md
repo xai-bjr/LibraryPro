@@ -6,10 +6,10 @@ LibraryPro is a local-first library management application rebuilt as a clean im
 
 ## Current features
 
-- Staff sign-in with hashed passwords and administrator/librarian roles.
+- Staff sign-in with hashed passwords, self-service password changes, an administrator CLI password-reset command, and administrator/librarian roles.
 - Dashboard with catalogue, copies, member, loan, overdue, and outstanding-fine summaries.
 - Book catalogue: create, search, edit, copy availability, and protected deletion.
-- Member records: create, search, edit, and activate/deactivate accounts.
+- Member records: create, search, edit, activate/deactivate accounts, and view borrowing history with fine balances.
 - Circulation: issue an available copy to an active member, set a due date, and record returns.
 - Fine handling: calculate overdue fines on return, accept partial or full payments, and preserve a payment ledger with method and receipt reference.
 - Renewals and borrowing limits: enforce configurable member loan limits and per-loan renewal limits.
@@ -48,6 +48,8 @@ Create the first administrator. The command asks for a password and confirmation
 
 ~~~powershell
 python -m flask --app app create-admin
+# Later, reset an account from the trusted server shell:
+python -m flask --app app reset-password
 ~~~
 
 Start the application:

@@ -7,7 +7,7 @@ import click
 from flask import Flask, abort, g, redirect, request, session, url_for
 from werkzeug.security import generate_password_hash
 
-from .db import close_db, get_db, init_db
+from .db import close_db, get_db, init_db, log_action
 from .views import bp
 
 
@@ -91,6 +91,9 @@ def create_app(test_config=None):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if app.config["SESSION_COOKIE_SECURE"]:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         response.headers.setdefault(
             "Content-Security-Policy",
             "default-src 'self'; style-src 'self'; script-src 'self'; "
@@ -130,5 +133,28 @@ def create_app(test_config=None):
         )
         db.commit()
         click.echo(f"Administrator '{username}' created.")
+
+    @app.cli.command("reset-password")
+    @click.option("--username", prompt=True)
+    @click.option("--password", prompt=True, hide_input=True, confirmation_prompt=True)
+    def reset_password_command(username, password):
+        """Reset a staff password from a trusted local server shell."""
+        username = username.strip()
+        if len(password) < 12:
+            raise click.ClickException("Password must be at least 12 characters.")
+        db = get_db()
+        user = db.execute(
+            "SELECT id FROM users WHERE username=? AND active=1",
+            (username,),
+        ).fetchone()
+        if not user:
+            raise click.ClickException("No active account has that username.")
+        db.execute(
+            "UPDATE users SET password_hash=? WHERE id=?",
+            (generate_password_hash(password), user["id"]),
+        )
+        log_action(user["id"], "account.password_reset", "Password reset from local CLI")
+        db.commit()
+        click.echo(f"Password reset for '{username}'.")
 
     return app

@@ -332,5 +332,94 @@ class LibraryProTests(unittest.TestCase):
             )
 
 
+    def test_account_password_can_be_changed_and_old_password_stops_working(self):
+        self.login()
+        changed = self.post("/account/password", {
+            "current_password": "correct-horse-battery-staple",
+            "new_password": "a-new-long-secure-password-2026",
+            "confirm_password": "a-new-long-secure-password-2026",
+        })
+        self.assertIn(b"password has been changed", changed.data)
+        with self.client.session_transaction() as session:
+            self.assertTrue(session.permanent)
+        self.post("/logout")
+        old_login = self.post("/login", {
+            "username": "admin", "password": "correct-horse-battery-staple"
+        })
+        self.assertIn(b"was not recognised", old_login.data)
+        self.login(password="a-new-long-secure-password-2026")
+
+    def test_member_borrowing_history_is_available(self):
+        self.login()
+        book_id = self.create_book("History title")
+        member_id = self.create_member()
+        self.issue(book_id, member_id)
+        response = self.client.get(f"/members/{member_id}/history")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"History title", response.data)
+        self.assertIn(b"MEM-001", response.data)
+
+
+    def test_existing_database_is_migrated_without_losing_loan_records(self):
+        old_path = os.path.join(self.temp_dir.name, "legacy.sqlite3")
+        connection = sqlite3.connect(old_path)
+        connection.executescript("""
+            CREATE TABLE users (
+                id INTEGER PRIMARY KEY, username TEXT, password_hash TEXT,
+                role TEXT, active INTEGER, created_at TEXT
+            );
+            CREATE TABLE books (
+                id INTEGER PRIMARY KEY, isbn TEXT, title TEXT, author TEXT,
+                publisher TEXT, category TEXT, published_year INTEGER,
+                shelf_location TEXT, total_copies INTEGER, available_copies INTEGER,
+                created_at TEXT
+            );
+            CREATE TABLE members (
+                id INTEGER PRIMARY KEY, member_code TEXT, full_name TEXT,
+                email TEXT, phone TEXT, address TEXT, joined_on TEXT, status TEXT
+            );
+            CREATE TABLE loans (
+                id INTEGER PRIMARY KEY, book_id INTEGER, member_id INTEGER,
+                issued_by INTEGER, issue_date TEXT, due_date TEXT, return_date TEXT,
+                status TEXT, created_at TEXT
+            );
+            CREATE TABLE fines (
+                id INTEGER PRIMARY KEY, loan_id INTEGER, member_id INTEGER,
+                amount REAL, paid_amount REAL, status TEXT, created_at TEXT, paid_at TEXT
+            );
+            CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            CREATE TABLE audit_log (
+                id INTEGER PRIMARY KEY, user_id INTEGER, action TEXT,
+                details TEXT, created_at TEXT
+            );
+            INSERT INTO loans (id, book_id, member_id, issue_date, due_date, status, created_at)
+            VALUES (91, 1, 1, '2026-01-01', '2026-01-15', 'returned', '2026-01-01');
+        """)
+        connection.commit()
+        connection.close()
+
+        migrated = create_app({
+            "TESTING": True,
+            "SECRET_KEY": "migration-test-secret",
+            "DATABASE": old_path,
+            "BACKUP_DIR": os.path.join(self.temp_dir.name, "migration-backups"),
+            "WTF_CSRF_ENABLED": True,
+        })
+        with migrated.app_context():
+            db = get_db()
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(loans)").fetchall()}
+            tables = {row[0] for row in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()}
+            original_loan = db.execute("SELECT id, renewal_count FROM loans WHERE id=91").fetchone()
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            self.assertIn("renewal_count", columns)
+            self.assertIn("fine_payments", tables)
+            self.assertIn("login_attempts", tables)
+            self.assertEqual(original_loan["id"], 91)
+            self.assertEqual(original_loan["renewal_count"], 0)
+            self.assertEqual(version, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

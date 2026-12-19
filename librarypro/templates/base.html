@@ -15,10 +15,11 @@
     <nav class="side-nav" aria-label="Main navigation">
       <a href="{{ url_for('librarypro.dashboard') }}" class="{% if request.endpoint == 'librarypro.dashboard' %}active{% endif %}"><span>▦</span> Overview</a>
       <a href="{{ url_for('librarypro.books') }}" class="{% if request.endpoint in ['librarypro.books','librarypro.new_book','librarypro.edit_book'] %}active{% endif %}"><span>▤</span> Book catalogue</a>
-      <a href="{{ url_for('librarypro.members') }}" class="{% if request.endpoint in ['librarypro.members','librarypro.new_member','librarypro.edit_member'] %}active{% endif %}"><span>♙</span> Members</a>
+      <a href="{{ url_for('librarypro.members') }}" class="{% if request.endpoint in ['librarypro.members','librarypro.new_member','librarypro.edit_member','librarypro.member_history'] %}active{% endif %}"><span>♙</span> Members</a>
       <a href="{{ url_for('librarypro.loans') }}" class="{% if request.endpoint in ['librarypro.loans','librarypro.new_loan'] %}active{% endif %}"><span>⇄</span> Circulation</a>
       <a href="{{ url_for('librarypro.fines') }}" class="{% if request.endpoint in ['librarypro.fines'] %}active{% endif %}"><span>＄</span> Fines</a>
       <a href="{{ url_for('librarypro.reports') }}" class="{% if request.endpoint in ['librarypro.reports','librarypro.export_report'] %}active{% endif %}"><span>▥</span> Reports</a>
+      <a href="{{ url_for('librarypro.change_password') }}" class="{% if request.endpoint == 'librarypro.change_password' %}active{% endif %}"><span>♙</span> Account security</a>
       {% if g.user and g.user['role'] == 'admin' %}<a href="{{ url_for('librarypro.audit_log') }}" class="{% if request.endpoint == 'librarypro.audit_log' %}active{% endif %}"><span>≋</span> Audit log</a>{% endif %}
     </nav>
     {% if g.user and g.user['role'] == 'admin' %}
@@ -32,7 +33,7 @@
       <div class="secure-note"><span class="secure-dot"></span><span>LOCAL DATABASE<br><small>Your records stay on this server</small></span></div>
       <div class="user-mini">
         <div class="avatar">{{ g.user['username'][0:1]|upper if g.user else 'L' }}</div>
-        <div class="user-mini-text"><strong>{{ g.user['username'] if g.user else 'Staff' }}</strong><small>{{ g.user['role']|title if g.user else 'Signed out' }}</small></div>
+        <div class="user-mini-text"><strong>{{ g.user['username'] if g.user else 'Staff' }}</strong><small>{{ g.user['role']|title if g.user else 'Signed out' }}</small><a class="account-link" href="{{ url_for('librarypro.change_password') }}">Change password</a></div>
         {% if g.user %}<form method="post" action="{{ url_for('librarypro.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-button" title="Sign out" aria-label="Sign out">↗</button></form>{% endif %}
       </div>
     </div>

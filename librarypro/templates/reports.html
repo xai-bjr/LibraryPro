@@ -31,7 +31,9 @@
 
 <section class="panel finance-panel"><div><div class="eyebrow">FINE COLLECTION</div><h2>Payments overview</h2><p>{{ summary.payments_count }} partial or full payment transaction(s) recorded.</p></div><div class="finance-stats"><div><small>Fines issued</small><strong>{{ "%.2f"|format(summary.fine_total) }}</strong></div><div><small>Collected</small><strong>{{ "%.2f"|format(summary.fine_paid) }}</strong></div><div><small>Outstanding</small><strong>{{ "%.2f"|format(summary.fine_outstanding) }}</strong></div></div></section>
 
-<section class="panel table-panel admin-audit"><div class="panel-head"><div><div class="eyebrow">RECENT OPERATIONS</div><h2>Latest staff activity</h2></div>{% if g.user and g.user['role'] == 'admin' %}<a class="text-link" href="{{ url_for('librarypro.audit_log') }}">Open audit log →</a>{% endif %}</div>
+{% if g.user and g.user['role'] == 'admin' %}
+<section class="panel table-panel admin-audit"><div class="panel-head"><div><div class="eyebrow">RECENT OPERATIONS</div><h2>Latest staff activity</h2></div><a class="text-link" href="{{ url_for('librarypro.audit_log') }}">Open audit log →</a></div>
   {% if recent_audit %}<div class="table-wrap"><table><thead><tr><th>Time</th><th>Staff</th><th>Action</th><th>Details</th></tr></thead><tbody>{% for item in recent_audit %}<tr><td>{{ item.created_at }}</td><td>{{ item.username }}</td><td>{{ item.action }}</td><td>{{ item.details }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-small">Staff operations will appear here.</div>{% endif %}
 </section>
+{% endif %}
 {% endblock %}

@@ -96,6 +96,10 @@ def _record_login_failure(attempt_key):
     db = get_db()
     now = time.time()
     db.execute("BEGIN IMMEDIATE")
+    db.execute(
+        "DELETE FROM login_attempts WHERE locked_until < ? AND window_started < ?",
+        (now, now - current_app.config["LOGIN_RATE_WINDOW"] - current_app.config["LOGIN_RATE_LOCK"]),
+    )
     row = db.execute(
         "SELECT attempts, window_started FROM login_attempts WHERE attempt_key = ?",
         (attempt_key,),
@@ -317,17 +321,27 @@ def edit_book(book_id):
 @login_required
 def delete_book(book_id):
     db = get_db()
-    book = db.execute("SELECT * FROM books WHERE id=?", (book_id,)).fetchone()
-    if not book:
-        abort(404)
-    loan_count = db.execute("SELECT COUNT(*) FROM loans WHERE book_id=?", (book_id,)).fetchone()[0]
-    if loan_count:
-        flash("This title has loan history and cannot be deleted. Set its copy count to zero instead.", "warning")
-    else:
-        db.execute("DELETE FROM books WHERE id=?", (book_id,))
-        log_action(g.user["id"], "book.deleted", book["title"])
-        db.commit()
-        flash("Book record deleted.", "success")
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        book = db.execute("SELECT * FROM books WHERE id=?", (book_id,)).fetchone()
+        if not book:
+            db.rollback()
+            abort(404)
+        loan_count = db.execute(
+            "SELECT COUNT(*) FROM loans WHERE book_id=?", (book_id,)
+        ).fetchone()[0]
+        if loan_count:
+            db.rollback()
+            flash("This title has loan history and cannot be deleted. Set its copy count to zero instead.", "warning")
+        else:
+            db.execute("DELETE FROM books WHERE id=?", (book_id,))
+            log_action(g.user["id"], "book.deleted", book["title"])
+            db.commit()
+            flash("Book record deleted.", "success")
+    except sqlite3.DatabaseError:
+        if db.in_transaction:
+            db.rollback()
+        raise
     return redirect(url_for("librarypro.books"))
 
 
@@ -345,7 +359,10 @@ def members():
     rows = []
     for record in records:
         row = dict(record)
-        row["_actions"] = [{"label": "Edit", "url": url_for("librarypro.edit_member", member_id=record["id"]), "method": "get"}]
+        row["_actions"] = [
+            {"label": "History", "url": url_for("librarypro.member_history", member_id=record["id"]), "method": "get"},
+            {"label": "Edit", "url": url_for("librarypro.edit_member", member_id=record["id"]), "method": "get"},
+        ]
         rows.append(row)
     return render_template(
         "list.html", page_title="Members",
@@ -355,6 +372,42 @@ def members():
         rows=rows, add_url=url_for("librarypro.new_member"), add_label="Add a member",
         search=True, search_value=term, search_placeholder="Search name, member ID, email, or phone",
         empty_title="No members found", empty_text="Register a member to begin issuing books.",
+    )
+
+
+@bp.get("/members/<int:member_id>/history")
+@login_required
+def member_history(member_id):
+    db = get_db()
+    member = db.execute("SELECT * FROM members WHERE id=?", (member_id,)).fetchone()
+    if not member:
+        abort(404)
+    records = db.execute(
+        """SELECT l.id, b.title AS book_title, b.author, l.issue_date,
+                  l.due_date, COALESCE(l.return_date, '—') AS return_date,
+                  CASE WHEN l.status='active' AND l.due_date < ? THEN 'overdue'
+                       ELSE l.status END AS display_status,
+                  l.renewal_count
+           FROM loans l JOIN books b ON b.id=l.book_id
+           WHERE l.member_id=?
+           ORDER BY l.id DESC""",
+        (today(), member_id),
+    ).fetchall()
+    outstanding = db.execute(
+        "SELECT COALESCE(SUM(amount-paid_amount),0) FROM fines WHERE member_id=?",
+        (member_id,),
+    ).fetchone()[0]
+    return render_template(
+        "list.html",
+        page_title=f"Borrowing history — {member['full_name']}",
+        page_subtitle=f"{member['member_code']} · {len(records)} loan record(s) · Outstanding fines: {outstanding:.2f}",
+        columns=[("book_title", "Book"), ("author", "Author"), ("issue_date", "Issued"),
+                 ("due_date", "Due date"), ("return_date", "Returned"),
+                 ("renewal_count", "Renewals"), ("display_status", "Status")],
+        rows=[dict(record) for record in records],
+        add_url=None, search=False,
+        empty_title="No borrowing history",
+        empty_text="This member has not borrowed any books yet.",
     )
 
 
@@ -879,7 +932,7 @@ def users():
 def new_user():
     fields = [
         {"name": "username", "label": "Username", "required": True, "minlength": 3, "maxlength": 40},
-        {"name": "password", "label": "Temporary password (12+ characters)", "type": "password", "required": True, "minlength": 12},
+        {"name": "password", "label": "Account password (12+ characters)", "type": "password", "required": True, "minlength": 12},
         {"name": "role", "label": "Access role", "type": "select", "required": True,
          "options": [("librarian", "Librarian"), ("admin", "Administrator")], "value": "librarian"},
     ]
@@ -890,6 +943,9 @@ def new_user():
         if len(username) < 3 or len(username) > 40 or len(password) < 12 or role not in {"admin", "librarian"}:
             flash("Use a 3–40 character username, a password of at least 12 characters, and a valid role.", "error")
             fields = form_fields(request.form, fields)
+            for field in fields:
+                if field["name"] == "password":
+                    field["value"] = ""
         else:
             try:
                 db = get_db()
@@ -904,6 +960,9 @@ def new_user():
             except sqlite3.IntegrityError:
                 flash("That username is already in use.", "error")
                 fields = form_fields(request.form, fields)
+                for field in fields:
+                    if field["name"] == "password":
+                        field["value"] = ""
     return render_form("Add staff account", "Create a separate sign-in for a member of staff.", fields, url_for("librarypro.new_user"), "Create account", url_for("librarypro.users"))
 
 
@@ -1013,6 +1072,44 @@ def restore_backup(filename):
 
     flash(f"Backup restored successfully. A pre-restore recovery copy was saved as {recovery_name}.", "success")
     return redirect(url_for("librarypro.settings_page"))
+
+
+@bp.route("/account/password", methods=("GET", "POST"))
+@login_required
+def change_password():
+    if request.method == "POST":
+        current_password = request.form.get("current_password", "")
+        new_password = request.form.get("new_password", "")
+        confirmation = request.form.get("confirm_password", "")
+        row = get_db().execute(
+            "SELECT password_hash FROM users WHERE id=? AND active=1",
+            (g.user["id"],),
+        ).fetchone()
+        if not row or not check_password_hash(row["password_hash"], current_password):
+            flash("Your current password was not recognised.", "error")
+        elif len(new_password) < 12:
+            flash("Your new password must contain at least 12 characters.", "error")
+        elif new_password != confirmation:
+            flash("The new password and confirmation do not match.", "error")
+        elif check_password_hash(row["password_hash"], new_password):
+            flash("Choose a new password that is different from your current password.", "error")
+        else:
+            db = get_db()
+            db.execute(
+                "UPDATE users SET password_hash=? WHERE id=?",
+                (generate_password_hash(new_password), g.user["id"]),
+            )
+            log_action(g.user["id"], "account.password_changed", g.user["username"])
+            db.commit()
+            from flask import session
+            user_id = g.user["id"]
+            session.clear()
+            session["user_id"] = user_id
+            session.permanent = True
+            session["authenticated_at"] = datetime.utcnow().isoformat(timespec="seconds")
+            flash("Your password has been changed.", "success")
+            return redirect(url_for("librarypro.dashboard"))
+    return render_template("password_change.html")
 
 
 @bp.get("/health")

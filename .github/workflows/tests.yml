@@ -23,3 +23,14 @@ jobs:
           pip install -r requirements.txt
       - name: Run test suite
         run: python -m unittest discover -s tests -v
+
+  container-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production container
+        run: docker build --pull -t librarypro:ci .
+      - name: Validate Compose configuration
+        env:
+          LIBRARYPRO_SECRET_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        run: docker compose config --quiet
