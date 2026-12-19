@@ -1,1543 +1,236 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<!-- =========================================================
-     LibraryPro — Secure Terminal Landing Page
-     Single-file HTML5 + Three.js 3D scene
-     Military / secure-ops aesthetic.
-     ========================================================= -->
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#03070A">
-<meta name="description" content="LibraryPro is a visual concept for a library-management application. The public repository currently contains a single-page showcase, not a deployable product.">
-<title>LibraryPro — Library Management Interface Concept | TechValorPK</title>
-
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
-
-<!-- Preload font -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-<style>
-/* ============================================================
-   1. DESIGN TOKENS — Terminal / Ops palette
-   ============================================================ */
-:root {
-  --bg:        #03070A;
-  --bg-2:      #060D14;
-  --panel:     rgba(8, 20, 30, 0.72);
-  --panel-2:   rgba(12, 28, 40, 0.85);
-  --border:    rgba(0, 255, 200, 0.18);
-  --border-hi: rgba(0, 255, 200, 0.5);
-  --grid:      rgba(0, 255, 200, 0.05);
-
-  --text:      #D7E6EE;
-  --text-dim:  #6E8394;
-  --text-mute: #445A6B;
-
-  --acid:      #00FFC8;   /* primary accent */
-  --acid-dim:  #00B090;
-  --amber:     #FFB020;   /* warning */
-  --red:       #FF3355;   /* alert */
-  --blue:      #00C4FF;   /* info */
-
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Consolas', monospace;
-  --font-sans: 'Rajdhani', system-ui, sans-serif;
-
-  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;
-  --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
-  --sp-7: 48px; --sp-8: 64px; --sp-9: 96px;
-
-  --r-sm: 2px;  --r-md: 4px;  --r-lg: 8px;
-
-  --hud-h: 56px;
-}
-
-/* ============================================================
-   2. RESET
-   ============================================================ */
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;background:var(--bg)}
-body{
-  font-family:var(--font-sans);
-  font-size:16px;line-height:1.7;
-  color:var(--text);background:var(--bg);
-  overflow-x:hidden;
-  -webkit-font-smoothing:antialiased;
-  min-height:100vh;
-}
-img,svg,canvas{display:block;max-width:100%}
-a{color:var(--acid);text-decoration:none;transition:color .15s}
-a:hover{color:#fff}
-h1,h2,h3,h4{font-family:var(--font-sans);font-weight:700;line-height:1.15;letter-spacing:.02em}
-code,pre,.mono{font-family:var(--font-mono)}
-
-/* ============================================================
-   3. 3D CANVAS + BACKGROUND EFFECTS
-   ============================================================ */
-#scene{
-  position:fixed;inset:0;
-  z-index:0;
-  opacity:.9;
-}
-/* Scanline overlay */
-body::after{
-  content:"";position:fixed;inset:0;z-index:1;pointer-events:none;
-  background:repeating-linear-gradient(
-    to bottom,
-    rgba(0,255,200,.025) 0px,
-    rgba(0,255,200,.025) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  mix-blend-mode:screen;
-}
-/* Vignette + subtle radial */
-body::before{
-  content:"";position:fixed;inset:0;z-index:1;pointer-events:none;
-  background:radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.75) 100%);
-}
-
-/* ============================================================
-   4. BOOT LOADER
-   ============================================================ */
-#boot{
-  position:fixed;inset:0;z-index:9999;
-  background:var(--bg);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  font-family:var(--font-mono);color:var(--acid);
-  transition:opacity .6s ease,visibility .6s ease;
-}
-#boot.hidden{opacity:0;visibility:hidden}
-#boot .banner{
-  font-size:clamp(28px,6vw,64px);
-  font-weight:700;letter-spacing:.15em;
-  margin-bottom:var(--sp-5);
-  text-shadow:0 0 24px rgba(0,255,200,.6);
-}
-#boot .banner span{color:var(--acid)}
-#boot .loader{
-  width:min(420px,80vw);height:2px;background:rgba(0,255,200,.15);
-  margin-bottom:var(--sp-4);overflow:hidden;position:relative;
-}
-#boot .loader::after{
-  content:"";position:absolute;left:0;top:0;height:100%;width:0;
-  background:var(--acid);box-shadow:0 0 12px var(--acid);
-  animation:bootbar 2.2s ease forwards;
-}
-@keyframes bootbar{to{width:100%}}
-#boot .status{
-  font-size:12px;color:var(--text-dim);
-  text-align:left;width:min(420px,80vw);height:80px;
-}
-#boot .status div{opacity:0;animation:fadeup .3s ease forwards}
-#boot .status div:nth-child(1){animation-delay:.2s}
-#boot .status div:nth-child(2){animation-delay:.6s}
-#boot .status div:nth-child(3){animation-delay:1s}
-#boot .status div:nth-child(4){animation-delay:1.4s}
-#boot .status div:nth-child(5){animation-delay:1.8s}
-@keyframes fadeup{to{opacity:1}}
-
-/* ============================================================
-   5. HUD HEADER
-   ============================================================ */
-.hud{
-  position:fixed;top:0;left:0;right:0;height:var(--hud-h);z-index:100;
-  display:flex;align-items:center;justify-content:space-between;
-  padding:0 var(--sp-5);
-  background:rgba(3,7,10,.85);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  border-bottom:1px solid var(--border);
-  font-family:var(--font-mono);font-size:12px;
-  color:var(--text-dim);
-  letter-spacing:.08em;
-}
-.hud .brand{
-  display:flex;align-items:center;gap:var(--sp-3);
-  color:var(--acid);font-weight:700;letter-spacing:.15em;
-}
-.hud .brand .glyph{
-  width:8px;height:8px;background:var(--acid);border-radius:50%;
-  box-shadow:0 0 12px var(--acid);
-  animation:pulse 2s ease infinite;
-}
-@keyframes pulse{50%{opacity:.35}}
-.hud .brand-text{color:var(--text)}
-.hud nav{display:flex;gap:var(--sp-5);align-items:center}
-.hud nav a{color:var(--text-dim);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
-.hud nav a:hover{color:var(--acid)}
-.hud .status-pill{
-  display:flex;align-items:center;gap:var(--sp-2);
-  padding:5px 12px;border:1px solid var(--border-hi);
-  border-radius:100px;
-  color:var(--acid);font-size:11px;
-}
-.hud .status-pill .dot{width:6px;height:6px;background:var(--acid);border-radius:50%}
-@media(max-width:820px){.hud nav{display:none}}
-
-/* ============================================================
-   6. LAYOUT CONTAINERS
-   ============================================================ */
-main{position:relative;z-index:2}
-.container{max-width:1160px;margin:0 auto;padding:0 var(--sp-5)}
-section{padding:var(--sp-9) 0;position:relative}
-@media(max-width:640px){section{padding:var(--sp-7) 0}}
-
-/* Section HUD label */
-.section-tag{
-  display:inline-flex;align-items:center;gap:var(--sp-3);
-  font-family:var(--font-mono);font-size:11px;
-  color:var(--acid);letter-spacing:.2em;text-transform:uppercase;
-  padding:4px 10px;border:1px solid var(--border-hi);
-  background:rgba(0,255,200,.04);
-  margin-bottom:var(--sp-4);
-}
-.section-tag::before{content:"";width:6px;height:6px;background:var(--acid)}
-.section-head{max-width:760px;margin-bottom:var(--sp-7)}
-.section-head h2{
-  font-size:clamp(1.8rem,4vw,2.8rem);
-  color:#fff;
-  text-transform:uppercase;letter-spacing:.02em;
-  margin-bottom:var(--sp-4);
-}
-.section-head h2 .accent{color:var(--acid)}
-.section-head p{color:var(--text-dim);font-size:1.05rem;max-width:640px}
-
-/* ============================================================
-   7. HERO
-   ============================================================ */
-.hero{
-  min-height:100vh;
-  display:flex;align-items:center;
-  padding-top:var(--hud-h);
-  position:relative;
-}
-.hero-inner{max-width:900px;position:relative;z-index:3}
-.hero .kicker{
-  display:inline-flex;align-items:center;gap:var(--sp-3);
-  font-family:var(--font-mono);font-size:11px;
-  color:var(--acid);letter-spacing:.25em;text-transform:uppercase;
-  padding:6px 14px;border:1px solid var(--border-hi);
-  background:rgba(0,255,200,.05);
-  margin-bottom:var(--sp-5);
-}
-.hero .kicker .dot{
-  width:6px;height:6px;background:var(--acid);border-radius:50%;
-  box-shadow:0 0 8px var(--acid);animation:pulse 1.6s ease infinite;
-}
-.hero h1{
-  font-size:clamp(2.4rem,7vw,5.5rem);
-  color:#fff;
-  text-transform:uppercase;
-  letter-spacing:-.01em;
-  margin-bottom:var(--sp-5);
-  line-height:.98;
-}
-.hero h1 .line-2{
-  display:block;
-  color:var(--acid);
-  text-shadow:0 0 40px rgba(0,255,200,.5), 0 0 80px rgba(0,255,200,.25);
-}
-.hero h1 .line-3{display:block;color:var(--text-dim);font-weight:400}
-.hero p.lead{
-  font-size:1.15rem;color:var(--text-dim);
-  max-width:640px;margin-bottom:var(--sp-6);
-}
-.hero-cta{display:flex;flex-wrap:wrap;gap:var(--sp-3);margin-bottom:var(--sp-7)}
-
-/* Buttons */
-.btn{
-  display:inline-flex;align-items:center;gap:var(--sp-2);
-  font-family:var(--font-mono);font-size:12px;
-  letter-spacing:.15em;text-transform:uppercase;
-  padding:14px 26px;
-  border:1px solid var(--border-hi);
-  background:rgba(0,255,200,.06);
-  color:var(--acid);
-  cursor:pointer;position:relative;
-  transition:all .15s ease;
-  overflow:hidden;
-}
-.btn::before{
-  content:"";position:absolute;left:-100%;top:0;width:100%;height:100%;
-  background:var(--acid);transition:left .3s ease;
-  z-index:-1;
-}
-.btn:hover::before{left:0}
-.btn:hover{color:var(--bg);border-color:var(--acid)}
-.btn-primary{background:var(--acid);color:var(--bg);border-color:var(--acid);font-weight:700}
-.btn-primary:hover{background:#fff;border-color:#fff}
-.btn-ghost{background:transparent;color:var(--text);border-color:rgba(0,255,200,.25)}
-.btn-ghost:hover{color:var(--acid);border-color:var(--acid)}
-.btn-ghost::before{display:none}
-
-/* Hero stats strip */
-.hero-stats{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
-  gap:1px;
-  background:var(--border);
-  border:1px solid var(--border);
-  margin-top:var(--sp-6);
-}
-.hero-stat{
-  background:rgba(3,7,10,.75);
-  padding:var(--sp-4) var(--sp-5);
-  backdrop-filter:blur(4px);
-}
-.hero-stat .k{
-  font-family:var(--font-mono);font-size:10px;
-  color:var(--text-mute);letter-spacing:.15em;
-  text-transform:uppercase;margin-bottom:6px;
-}
-.hero-stat .v{
-  font-family:var(--font-sans);font-size:1.6rem;
-  font-weight:700;color:var(--acid);line-height:1;
-}
-.hero-stat .s{
-  font-family:var(--font-mono);font-size:10px;
-  color:var(--text-dim);margin-top:4px;
-}
-
-/* Corner brackets on hero */
-.corner{
-  position:absolute;width:24px;height:24px;
-  border-color:var(--acid);pointer-events:none;
-}
-.corner.tl{top:var(--sp-6);left:var(--sp-6);border-top:2px solid;border-left:2px solid}
-.corner.tr{top:var(--sp-6);right:var(--sp-6);border-top:2px solid;border-right:2px solid}
-.corner.bl{bottom:var(--sp-6);left:var(--sp-6);border-bottom:2px solid;border-left:2px solid}
-.corner.br{bottom:var(--sp-6);right:var(--sp-6);border-bottom:2px solid;border-right:2px solid}
-
-/* ============================================================
-   8. PANELS / CARDS (HUD style)
-   ============================================================ */
-.panel{
-  position:relative;
-  background:var(--panel);
-  border:1px solid var(--border);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  padding:var(--sp-5);
-  transition:border-color .2s, transform .2s;
-}
-.panel::before{
-  content:"";position:absolute;top:0;left:0;width:12px;height:12px;
-  border-top:1px solid var(--acid);border-left:1px solid var(--acid);
-}
-.panel::after{
-  content:"";position:absolute;bottom:0;right:0;width:12px;height:12px;
-  border-bottom:1px solid var(--acid);border-right:1px solid var(--acid);
-}
-.panel:hover{border-color:var(--border-hi);transform:translateY(-2px)}
-.panel .icon{
-  font-size:1.6rem;margin-bottom:var(--sp-4);color:var(--acid);
-  font-family:var(--font-mono);
-}
-.panel h3{
-  font-size:1.05rem;color:#fff;margin-bottom:var(--sp-3);
-  text-transform:uppercase;letter-spacing:.05em;
-}
-.panel p{font-size:.95rem;color:var(--text-dim);margin:0}
-
-.grid{display:grid;gap:var(--sp-5)}
-.grid-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-.grid-3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-
-/* ============================================================
-   9. CODE BLOCKS
-   ============================================================ */
-.code{
-  position:relative;
-  background:rgba(0,0,0,.6);
-  border:1px solid var(--border);
-  margin:var(--sp-5) 0;
-  overflow:hidden;
-}
-.code-head{
-  display:flex;justify-content:space-between;align-items:center;
-  padding:10px 16px;
-  border-bottom:1px solid var(--border);
-  font-family:var(--font-mono);font-size:11px;
-  color:var(--text-mute);letter-spacing:.1em;text-transform:uppercase;
-  background:rgba(0,255,200,.03);
-}
-.code-head .traffic{display:flex;gap:6px}
-.code-head .traffic i{
-  width:10px;height:10px;border-radius:50%;
-  background:var(--text-mute);
-}
-.code-head .traffic i:nth-child(1){background:var(--red)}
-.code-head .traffic i:nth-child(2){background:var(--amber)}
-.code-head .traffic i:nth-child(3){background:var(--acid)}
-.code pre{
-  padding:var(--sp-5);
-  overflow-x:auto;
-  font-size:13px;line-height:1.75;
-  color:#B8D8CE;
-}
-.code pre .c{color:#456678;font-style:italic}
-.code pre .k{color:#FF6E9E}
-.code pre .s{color:#8FE8B0}
-.code pre .n{color:#FFD07A}
-.code pre .t{color:var(--blue)}
-.copy{
-  background:transparent;border:1px solid var(--border);
-  color:var(--text-dim);font-family:var(--font-mono);font-size:10px;
-  padding:3px 10px;cursor:pointer;letter-spacing:.1em;
-  transition:all .15s;
-}
-.copy:hover{color:var(--acid);border-color:var(--acid)}
-
-/* ============================================================
-   10. TIMELINE / WORKFLOW
-   ============================================================ */
-.flow{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-  gap:var(--sp-5);
-  position:relative;
-}
-.flow-step{
-  position:relative;padding:var(--sp-5);
-  border:1px solid var(--border);
-  background:var(--panel);
-  counter-increment:step;
-}
-.flow-step::before{
-  content:"0" counter(step);
-  position:absolute;top:-12px;left:var(--sp-4);
-  background:var(--bg);padding:0 8px;
-  font-family:var(--font-mono);font-size:11px;
-  color:var(--acid);letter-spacing:.15em;
-}
-.flow-step h3{
-  font-size:.95rem;color:#fff;margin-bottom:var(--sp-3);
-  text-transform:uppercase;letter-spacing:.05em;
-}
-.flow-step p{font-size:.9rem;color:var(--text-dim);margin:0}
-.flow{counter-reset:step}
-
-/* ============================================================
-   11. ARCHITECTURE DIAGRAM
-   ============================================================ */
-.arch{
-  display:flex;flex-direction:column;gap:var(--sp-3);
-  max-width:720px;margin:0 auto;
-}
-.arch-layer{
-  position:relative;
-  padding:var(--sp-4) var(--sp-5);
-  background:var(--panel-2);
-  border:1px solid var(--border);
-  display:flex;justify-content:space-between;align-items:center;
-  gap:var(--sp-4);
-  font-family:var(--font-mono);
-}
-.arch-layer .l-name{
-  font-size:12px;color:var(--acid);letter-spacing:.15em;
-  text-transform:uppercase;font-weight:700;
-}
-.arch-layer .l-desc{
-  font-size:11px;color:var(--text-dim);text-align:right;
-}
-.arch-layer .l-tag{
-  position:absolute;left:-1px;top:-1px;
-  background:var(--acid);color:var(--bg);
-  font-size:9px;font-weight:700;
-  padding:2px 6px;letter-spacing:.15em;
-}
-.arch-arrow{
-  text-align:center;color:var(--acid);font-family:var(--font-mono);
-  font-size:14px;letter-spacing:.3em;
-}
-
-/* ============================================================
-   12. TABLE — Credentials
-   ============================================================ */
-.tbl-wrap{overflow-x:auto;border:1px solid var(--border);background:var(--panel)}
-table{width:100%;border-collapse:collapse;font-family:var(--font-mono);font-size:13px}
-thead th{
-  text-align:left;padding:12px 16px;
-  background:rgba(0,255,200,.06);
-  color:var(--acid);font-size:10px;letter-spacing:.15em;
-  text-transform:uppercase;font-weight:700;
-  border-bottom:1px solid var(--border);
-}
-tbody td{padding:12px 16px;border-bottom:1px solid var(--border);color:var(--text-dim)}
-tbody tr:last-child td{border-bottom:none}
-tbody tr:hover{background:rgba(0,255,200,.03)}
-tbody td:first-child{color:#fff}
-tbody code{color:var(--amber);background:rgba(0,0,0,.4);padding:2px 8px;font-size:12px}
-.badge{
-  display:inline-block;padding:2px 8px;font-size:10px;
-  font-family:var(--font-mono);letter-spacing:.1em;text-transform:uppercase;
-  border:1px solid;background:rgba(0,255,200,.05);
-}
-.badge.green{color:var(--acid);border-color:var(--acid)}
-.badge.blue{color:var(--blue);border-color:var(--blue);background:rgba(0,196,255,.05)}
-.badge.amber{color:var(--amber);border-color:var(--amber);background:rgba(255,176,32,.05)}
-
-/* ============================================================
-   13. FAQ
-   ============================================================ */
-details.faq{
-  border:1px solid var(--border);
-  background:var(--panel);
-  margin-bottom:var(--sp-3);
-}
-details.faq[open]{border-color:var(--border-hi)}
-details.faq summary{
-  list-style:none;cursor:pointer;
-  padding:var(--sp-4) var(--sp-5);
-  font-family:var(--font-mono);font-size:13px;
-  color:#fff;letter-spacing:.05em;text-transform:uppercase;
-  display:flex;justify-content:space-between;align-items:center;gap:var(--sp-4);
-}
-details.faq summary::-webkit-details-marker{display:none}
-details.faq summary::after{content:"[+]";color:var(--acid);font-size:12px}
-details.faq[open] summary::after{content:"[–]"}
-details.faq .body{
-  padding:0 var(--sp-5) var(--sp-4);
-  color:var(--text-dim);font-size:.95rem;
-  border-top:1px solid var(--border);
-  padding-top:var(--sp-4);
-}
-
-/* ============================================================
-   14. CONTACT / CTA BLOCK
-   ============================================================ */
-.contact-block{
-  position:relative;
-  padding:var(--sp-8) var(--sp-6);
-  border:1px solid var(--border-hi);
-  background:
-    linear-gradient(135deg, rgba(0,255,200,.06) 0%, rgba(3,7,10,0) 60%),
-    var(--panel);
-  text-align:center;
-  overflow:hidden;
-}
-.contact-block::before{
-  content:"";position:absolute;inset:0;
-  background:repeating-linear-gradient(45deg,
-    rgba(0,255,200,.03) 0px, rgba(0,255,200,.03) 2px,
-    transparent 2px, transparent 20px);
-  pointer-events:none;
-}
-.contact-block > *{position:relative;z-index:1}
-.contact-block h2{
-  font-size:clamp(1.6rem,3.5vw,2.4rem);
-  color:#fff;text-transform:uppercase;letter-spacing:.03em;
-  margin-bottom:var(--sp-4);
-}
-.contact-block p{
-  color:var(--text-dim);max-width:620px;margin:0 auto var(--sp-5);
-  font-size:1.05rem;
-}
-.email-pill{
-  display:inline-flex;align-items:center;gap:var(--sp-3);
-  padding:18px 32px;
-  background:rgba(0,0,0,.55);
-  border:1px solid var(--acid);
-  font-family:var(--font-mono);font-size:clamp(14px,2.5vw,20px);
-  color:var(--acid);letter-spacing:.05em;
-  margin:var(--sp-4) 0;
-  transition:all .2s;
-  box-shadow:0 0 30px rgba(0,255,200,.15);
-}
-.email-pill:hover{
-  color:var(--bg);background:var(--acid);
-  box-shadow:0 0 60px rgba(0,255,200,.5);
-}
-.email-pill .icon{font-size:1.2em}
-
-/* ============================================================
-   15. FOOTER
-   ============================================================ */
-footer{
-  position:relative;z-index:2;
-  padding:var(--sp-7) 0 var(--sp-5);
-  border-top:1px solid var(--border);
-  background:rgba(3,7,10,.85);
-  font-family:var(--font-mono);font-size:11px;
-  color:var(--text-mute);letter-spacing:.08em;
-}
-footer .cols{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-  gap:var(--sp-6);
-  margin-bottom:var(--sp-6);
-}
-footer h4{
-  color:var(--acid);font-size:10px;letter-spacing:.2em;
-  text-transform:uppercase;margin-bottom:var(--sp-3);
-}
-footer ul{list-style:none}
-footer ul li{margin-bottom:var(--sp-2)}
-footer a{color:var(--text-dim)}
-footer a:hover{color:var(--acid)}
-footer .bottom{
-  border-top:1px solid var(--border);
-  padding-top:var(--sp-4);
-  display:flex;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3);
-}
-
-/* ============================================================
-   16. SCROLLBAR
-   ============================================================ */
-::-webkit-scrollbar{width:8px;height:8px}
-::-webkit-scrollbar-track{background:var(--bg)}
-::-webkit-scrollbar-thumb{background:rgba(0,255,200,.25)}
-::-webkit-scrollbar-thumb:hover{background:rgba(0,255,200,.45)}
-
-/* ============================================================
-   17. TEXT SELECTION
-   ============================================================ */
-::selection{background:var(--acid);color:var(--bg)}
-
-.concept-status-note{position:fixed;right:16px;bottom:16px;z-index:9999;max-width:min(390px,calc(100vw - 32px));padding:10px 14px;border:1px solid rgba(255,190,80,.55);border-radius:10px;background:rgba(35,24,8,.96);color:#ffe5ad;box-shadow:0 12px 35px rgba(0,0,0,.35);font:600 11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.035em}
-@media(max-width:640px){.concept-status-note{right:10px;bottom:10px;max-width:calc(100vw - 20px);font-size:10px}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d14">
+  <meta name="description" content="LibraryPro is a historical desktop library-management project by TechValorPK. Its original application source code was lost; this page preserves the project history and documented scope.">
+  <meta name="author" content="TechValorPK">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="LibraryPro — Project History & Rebuild Archive">
+  <meta property="og:description" content="A library-management project previously developed by TechValorPK. Original source code was lost; this page documents the project honestly.">
+  <title>LibraryPro — Project History & Rebuild Archive | TechValorPK</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#090d14;--bg2:#0e1520;--panel:#121d2a;--panel2:#172536;--line:rgba(171,194,215,.13);--text:#edf4fa;--muted:#a5b5c4;--dim:#6f8294;--amber:#f4b85e;--amber2:#ffcf85;--cyan:#79d7ed;--green:#8bd5b4;--max:1160px;--radius:22px;--shadow:0 24px 70px rgba(0,0,0,.28)}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:88px}body{margin:0;background:radial-gradient(circle at 85% 7%,rgba(70,131,170,.12),transparent 28rem),radial-gradient(circle at 6% 34%,rgba(244,184,94,.06),transparent 28rem),var(--bg);color:var(--text);font-family:"DM Sans",system-ui,sans-serif;line-height:1.7;min-width:320px}a{color:inherit;text-decoration:none}button{font:inherit}.container{width:min(var(--max),calc(100% - 40px));margin-inline:auto}.mono,.eyebrow,.tag,.nav-state,.status-label{font-family:"DM Mono",monospace}.skip{position:fixed;top:-60px;left:15px;z-index:1000;padding:10px 14px;background:#fff;color:#111;border-radius:8px}.skip:focus{top:15px}
+    .topbar{position:sticky;top:0;z-index:50;border-bottom:1px solid var(--line);background:rgba(9,13,20,.83);backdrop-filter:blur(18px)}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;font-family:Manrope,sans-serif;font-weight:800;letter-spacing:.08em}.brand-mark{display:grid;place-items:center;width:39px;height:39px;border:1px solid rgba(244,184,94,.5);border-radius:12px;color:var(--amber);background:linear-gradient(145deg,rgba(244,184,94,.16),rgba(121,215,237,.05))}.brand small{display:block;color:var(--dim);font:10px/1.3 "DM Mono",monospace;letter-spacing:.11em}.links{display:flex;align-items:center;gap:24px}.links a{color:var(--muted);font-size:13px}.links a:hover{color:#fff}.nav-cta{border:1px solid rgba(244,184,94,.34);padding:9px 14px;border-radius:999px;color:var(--amber2)!important}.nav-toggle{display:none;width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text)}
+    .notice-wrap{padding:18px 0 0}.notice{display:flex;align-items:flex-start;gap:13px;padding:15px 18px;border:1px solid rgba(244,184,94,.4);border-radius:16px;background:linear-gradient(100deg,rgba(122,78,29,.23),rgba(18,29,42,.82));color:#f2d9b4}.notice-icon{flex:none;display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:rgba(244,184,94,.16);color:var(--amber2);font-weight:800}.notice strong{display:block;margin-bottom:2px;color:#ffe0ad;font:500 11px/1.5 "DM Mono",monospace;letter-spacing:.1em}.notice p{margin:0;color:#d3c2a9;font-size:13px}
+    .hero{position:relative;overflow:hidden;padding:92px 0 74px}.hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(169,198,225,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(169,198,225,.04) 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(#000,transparent 82%);pointer-events:none}.hero-grid{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:54px;align-items:center}.eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--amber);font-size:11px;letter-spacing:.13em;text-transform:uppercase}.eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 15px rgba(244,184,94,.65)}h1,h2,h3{font-family:Manrope,sans-serif;letter-spacing:-.045em;line-height:1.13}h1{max-width:760px;margin:20px 0 20px;font-size:clamp(3rem,6.4vw,5.8rem);font-weight:800}h1 span{display:block;color:var(--amber2)}.lead{max-width:690px;color:var(--muted);font-size:17px;line-height:1.8}.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.button{display:inline-flex;align-items:center;justify-content:center;min-height:47px;padding:0 18px;border:1px solid var(--line);border-radius:13px;font-size:13px;font-weight:700;transition:.2s ease}.button:hover{transform:translateY(-2px)}.button.primary{border-color:var(--amber);background:var(--amber);color:#1b170f}.button.secondary{background:rgba(255,255,255,.025);color:var(--text)}.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.fact{min-height:128px;padding:19px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(23,37,54,.91),rgba(13,21,32,.83));box-shadow:var(--shadow)}.fact .label{display:block;color:var(--dim);font:10px "DM Mono",monospace;letter-spacing:.1em;text-transform:uppercase}.fact strong{display:block;margin:12px 0 4px;font:700 21px Manrope,sans-serif}.fact small{color:var(--muted);font-size:12px}.fact.alert strong{color:var(--amber2)}.hero-foot{position:relative;display:flex;align-items:center;gap:12px;margin-top:38px;color:var(--dim);font:10px "DM Mono",monospace;letter-spacing:.12em;text-transform:uppercase}.hero-foot:after{content:"";height:1px;width:80px;background:linear-gradient(90deg,var(--amber),transparent)}
+    .section{padding:78px 0}.section.alt{border-block:1px solid var(--line);background:rgba(13,21,32,.58)}.section-head{max-width:760px;margin-bottom:31px}.section-head .eyebrow{margin-bottom:12px}.section-head h2{margin:8px 0 14px;font-size:clamp(2rem,4vw,3.35rem)}.section-head p{max-width:740px;margin:0;color:var(--muted);font-size:15px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{position:relative;min-height:215px;padding:23px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(155deg,rgba(21,34,49,.94),rgba(13,20,30,.91));transition:border-color .2s,transform .2s}.card:hover{border-color:rgba(121,215,237,.32);transform:translateY(-3px)}.card .number{display:inline-grid;place-items:center;width:32px;height:32px;margin-bottom:18px;border-radius:10px;background:rgba(121,215,237,.1);color:var(--cyan);font:11px "DM Mono",monospace}.card h3{margin:0 0 9px;font-size:19px}.card p{margin:0;color:var(--muted);font-size:13px;line-height:1.75}.section-note{margin-top:20px;padding:15px 18px;border-left:3px solid var(--amber);border-radius:0 12px 12px 0;background:rgba(244,184,94,.07);color:#d8c9b2;font-size:13px}
+    .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:step}.step{padding:21px;border:1px solid var(--line);border-radius:18px;background:rgba(18,29,42,.8)}.step .step-no{color:var(--amber);font:11px "DM Mono",monospace}.step h3{margin:13px 0 8px;font-size:17px}.step p{margin:0;color:var(--muted);font-size:13px}
+    .architecture{display:grid;grid-template-columns:1fr 1fr;gap:18px}.architecture-card{padding:27px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}.architecture-card h3{margin:0 0 12px;font-size:20px}.architecture-card p{margin:0;color:var(--muted);font-size:14px}.stack{display:grid;gap:8px;margin-top:18px}.stack div{padding:12px 15px;border:1px solid var(--line);border-radius:11px;background:var(--bg2);color:#dbe7f0;font:11px "DM Mono",monospace}.stack div:nth-child(2){margin-left:16px}.stack div:nth-child(3){margin-left:32px}.stack div:nth-child(4){margin-left:48px}
+    .loss-section{position:relative;overflow:hidden;border-block:1px solid rgba(244,184,94,.25);background:radial-gradient(circle at 92% 10%,rgba(244,184,94,.11),transparent 24rem),linear-gradient(120deg,rgba(81,52,23,.15),rgba(12,19,29,.8))}.loss-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:38px;align-items:start}.loss-section h2{margin:10px 0 16px;font-size:clamp(2rem,4vw,3.3rem)}.loss-section p{color:var(--muted);font-size:14px}.loss-panel{padding:24px;border:1px solid rgba(244,184,94,.28);border-radius:20px;background:rgba(9,14,22,.78)}.loss-panel h3{margin:0 0 15px;font-size:18px}.status-row{display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}.status-row:last-child{border:0}.status-row span:first-child{color:var(--muted)}.status-row strong{color:var(--amber2);text-align:right;font-size:12px}
+    .checklist{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.check{display:flex;gap:13px;padding:18px;border:1px solid var(--line);border-radius:16px;background:rgba(18,29,42,.78)}.check i{flex:none;display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:rgba(139,213,180,.1);color:var(--green);font:12px "DM Mono",monospace;font-style:normal}.check strong{display:block;margin-bottom:4px;font-size:14px}.check span{display:block;color:var(--muted);font-size:12px}
+    .contact{padding:58px;border:1px solid var(--line);border-radius:26px;background:linear-gradient(125deg,rgba(21,35,50,.95),rgba(13,20,30,.95));box-shadow:var(--shadow)}.contact h2{max-width:700px;margin:10px 0 12px;font-size:clamp(2rem,4vw,3rem)}.contact p{max-width:720px;color:var(--muted)}.contact .hero-actions{margin-top:20px}
+    footer{padding:34px 0 44px;border-top:1px solid var(--line)}.footer{display:flex;align-items:center;justify-content:space-between;gap:22px}.footer p{margin:0;color:var(--dim);font-size:12px}.footer-links{display:flex;gap:18px;flex-wrap:wrap}.footer-links a{color:var(--muted);font-size:12px}.footer-links a:hover{color:#fff}.copyright{margin-top:20px;color:var(--dim);font:10px "DM Mono",monospace;letter-spacing:.08em}
+    .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}.reveal.visible{opacity:1;transform:none}:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+    @media(max-width:920px){.hero-grid,.loss-grid{grid-template-columns:1fr}.facts{max-width:680px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:700px){.nav{height:68px}.nav-toggle{display:block}.links{position:absolute;left:16px;right:16px;top:62px;display:none;flex-direction:column;align-items:stretch;gap:5px;padding:12px;border:1px solid var(--line);border-radius:16px;background:#0c1420}.links.open{display:flex}.links a{padding:9px}.hero{padding:62px 0 52px}.section{padding:58px 0}.grid,.architecture,.checklist{grid-template-columns:1fr}.contact{padding:27px}.footer{align-items:flex-start;flex-direction:column}}
+    @media(max-width:480px){.container{width:calc(100% - 28px)}.facts{grid-template-columns:1fr 1fr}.fact{min-height:115px;padding:14px}.fact strong{font-size:17px}.steps{grid-template-columns:1fr}.hero-actions{display:grid}.button{width:100%}h1{font-size:clamp(2.65rem,14vw,4rem)}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
+  </style>
 </head>
-
 <body>
-<div class="concept-status-note" role="note">CONCEPT SHOWCASE — this public repository contains the visual page only, not a working application.</div>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="container nav">
+      <a class="brand" href="#top"><span class="brand-mark">LP</span><span>LIBRARYPRO<small>PROJECT HISTORY / TECHVALORPK</small></span></a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks">☰</button>
+      <nav class="links" id="navLinks" aria-label="Main navigation">
+        <a href="#scope">Original scope</a><a href="#workflow">Workflow</a><a href="#architecture">Architecture</a><a href="#history">What happened</a><a class="nav-cta" href="#rebuild">Rebuild direction</a>
+      </nav>
+    </div>
+  </header>
 
-<!-- =========================================================
-     BOOT SCREEN
-     ========================================================= -->
-<div id="boot">
-  <div class="banner">LIBRARY<span>PRO</span></div>
-  <div class="loader"></div>
-  <div class="status">
-    <div>&gt; initialising secure core...</div>
-    <div>&gt; loading cryptographic primitives [bcrypt-12]... OK</div>
-    <div>&gt; mounting sqlite operational database... OK</div>
-    <div>&gt; verifying integrity [PRAGMA integrity_check]... OK</div>
-    <div>&gt; session ready. welcome, operator.</div>
-  </div>
-</div>
+  <main id="main">
+    <div class="container notice-wrap">
+      <aside class="notice" role="note">
+        <span class="notice-icon">!</span>
+        <div><strong>PROJECT HISTORY — ORIGINAL SOURCE CODE LOST</strong><p>The original LibraryPro application code was deleted/lost. This archive preserves the project story and documented scope; it is not a runnable application or software download.</p></div>
+      </aside>
+    </div>
 
-<!-- =========================================================
-     3D SCENE CANVAS
-     ========================================================= -->
-<canvas id="scene"></canvas>
-
-<!-- =========================================================
-     HUD HEADER
-     ========================================================= -->
-<header class="hud">
-  <div class="brand">
-    <span class="glyph"></span>
-    <span class="brand-text">LIBRARYPRO</span>
-    <span style="color:var(--text-mute)">//</span>
-    <span>SECURE-TERMINAL</span>
-  </div>
-  <nav>
-    <a href="#briefing">Briefing</a>
-    <a href="#systems">Systems</a>
-    <a href="#arch">Architecture</a>
-    <a href="#deploy">Deploy</a>
-    <a href="#intel">Intel</a>
-    <a href="#contact">Contact</a>
-  </nav>
-  <div class="status-pill">
-    <span class="dot"></span>
-    <span>ONLINE</span>
-  </div>
-</header>
-
-<main>
-
-<!-- =========================================================
-     HERO / BRIEFING
-     ========================================================= -->
-<section class="hero" id="briefing">
-  <span class="corner tl"></span>
-  <span class="corner tr"></span>
-  <span class="corner bl"></span>
-  <span class="corner br"></span>
-
-  <div class="container">
-    <div class="hero-inner">
-      <span class="kicker">
-        <span class="dot"></span>
-        SECURE OPERATIONS &middot; BUILD v1.0.0
-      </span>
-
-      <h1>
-        <span class="line-1">Library Management</span>
-        <span class="line-2">Reimagined.</span>
-        <span class="line-3">A clearer way to imagine library workflows.</span>
-      </h1>
-
-      <p class="lead">
-        LibraryPro is a product and interface concept for a library-management application. This public repository currently contains the visual showcase only; it does not include the desktop application source code, database implementation, or test suite.
-      </p>
-
-      <div class="hero-cta">
-        <a class="btn btn-primary" href="#contact">Discuss the concept</a>
-        <a class="btn btn-ghost" href="#systems">Explore Systems</a>
-        <a class="btn btn-ghost" href="#deploy">Review the concept</a>
-      </div>
-
-      <div class="hero-stats">
-        <div class="hero-stat">
-          <div class="k">Uptime ready</div>
-          <div class="v">99.9%</div>
-          <div class="s">local-first</div>
-        </div>
-        <div class="hero-stat">
-          <div class="k">Roles</div>
-          <div class="v">03</div>
-          <div class="s">admin / librarian / assistant</div>
-        </div>
-        <div class="hero-stat">
-          <div class="k">Tables</div>
-          <div class="v">11</div>
-          <div class="s">normalised sqlite schema</div>
-        </div>
-        <div class="hero-stat">
-          <div class="k">Audit</div>
-          <div class="v">100%</div>
-          <div class="s">every action logged</div>
-        </div>
-        <div class="hero-stat">
-          <div class="k">Runtime deps</div>
-          <div class="v">0</div>
-          <div class="s">single-file build</div>
+    <section class="hero" id="top">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="reveal">
+            <p class="eyebrow">Historical development project · Python desktop software</p>
+            <h1>LibraryPro<span>A project I built. A source tree I need to rebuild.</span></h1>
+            <p class="lead">I previously developed LibraryPro as a desktop library-management project. The original application source code was later deleted/lost and is no longer available. This page records the work's direction, the workflows I had worked on, and the technical approach—without pretending that the missing application can still be installed or verified.</p>
+            <div class="hero-actions">
+              <a class="button primary" href="#scope">Explore the original scope</a>
+              <a class="button secondary" href="https://github.com/xai-bjr/LibraryPro" target="_blank" rel="noopener noreferrer">Open project archive ↗</a>
+            </div>
+            <div class="hero-foot">A transparent record of previous work · no current installer</div>
+          </div>
+          <div class="facts reveal" aria-label="Project facts">
+            <article class="fact"><span class="label">Project type</span><strong>Desktop app</strong><small>Library operations</small></article>
+            <article class="fact"><span class="label">Original stack</span><strong>Python</strong><small>CustomTkinter interface</small></article>
+            <article class="fact"><span class="label">Data direction</span><strong>SQLite</strong><small>Local database model</small></article>
+            <article class="fact alert"><span class="label">Current source status</span><strong>Lost / deleted</strong><small>Not included in public repo</small></article>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
-</section>
+    </section>
 
-<!-- =========================================================
-     SYSTEMS (FEATURES)
-     ========================================================= -->
-<section id="systems">
-  <div class="container">
-    <div class="section-head">
-      <span class="section-tag">// SYSTEMS OVERVIEW</span>
-      <h2>Nine operational <span class="accent">modules</span>.</h2>
-      <p>
-        Every subsystem is a self-contained service with its own tests,
-        permission gate, and error surface. Nothing here is a stub.
-        Nothing is a placeholder.
-      </p>
-    </div>
-
-    <div class="grid grid-3">
-
-      <div class="panel">
-        <div class="icon">◱</div>
-        <h3>Live Dashboard</h3>
-        <p>Real-time operational picture: total titles, copies on shelf,
-           active members, overdue loans, unpaid fines. Recent activity
-           feed and an overdue watch-list update on every launch.</p>
-      </div>
-
-      <div class="panel">
-        <div class="icon">▤</div>
-        <h3>Book Catalogue</h3>
-        <p>Create, edit, archive, and restore books with authors,
-           categories, and publishers auto-created on the fly. Duplicate
-           accession numbers and redundant titles are rejected before
-           they reach the database.</p>
-      </div>
-
-      <div class="panel">
-        <div class="icon">◉</div>
-        <h3>Member Records</h3>
-        <p>Four membership tiers — Standard, Student, Faculty, and
-           Premium — each with its own loan limit, loan duration, and
-           fine rate. Auto-generated member codes, email uniqueness,
-           status workflow, expiry tracking.</p>
-      </div>
-
-      <div class="panel">
-        <div class="icon">⇄</div>
-        <h3>Circulation Engine</h3>
-        <p>Issue, return, and renew are wrapped in atomic database
-           transactions. Availability, loan limits, duplicate active
-           loans, and membership validity are all validated before a
-           single row is written.</p>
-      </div>
-
-      <div class="panel">
-        <div class="icon">¤</div>
-        <h3>Fine Calculation</h3>
-        <p>Per-day rates with configurable grace periods. Fines are
-           calculated at return, recorded against the loan, and tracked
-           as unpaid balances per member. Overdue loans cannot be
-           renewed until settled.</p>
-      </div>
-
-      <div class="panel">
-        <div class="icon">◆</div>
-        <h3>Role-Based Access</h3>
-        <p>Three roles with distinct permission sets enforced at the
-           service layer via <code>session.require()</code>. Hiding a
-           button is cosmetic — a compromised client cannot escalate
-           privileges by editing config files.</p>
-      </div>
-
-      <div class="panel">
-        <div class="icon">▣</div>
-        <h3>PDF &amp; Excel Reports</h3>
-        <p>Catalogue, members, active loans, overdue items, fines, and
-           full activity log. Every report carries the library name,
-           filters applied, aggregate totals, and page numbers — ready
-           to print or file.</p>
-      </div>
-
-      <div class="panel">
-        <div class="icon">◍</div>
-        <h3>Backups &amp; Restore</h3>
-        <p>Uses SQLite's online-backup API for consistent snapshots, even
-           during live operation. Restore is validation-guarded: integrity
-           check, required-table check, and an automatic pre-restore
-           safety backup before any file is replaced.</p>
-      </div>
-
-      <div class="panel">
-        <div class="icon">⚙</div>
-        <h3>Tested &amp; Linted</h3>
-        <p>Unit tests for every service, integration tests for the full
-           issue-to-return workflow, UI smoke tests, plus Ruff, Black, and
-           mypy. Tests are deterministic and isolated — each gets its own
-           temporary database.</p>
-      </div>
-
-    </div>
-  </div>
-</section>
-
-<!-- =========================================================
-     WORKFLOW
-     ========================================================= -->
-<section id="ops">
-  <div class="container">
-    <div class="section-head">
-      <span class="section-tag">// DAILY OPERATIONS</span>
-      <h2>The operational <span class="accent">loop</span>.</h2>
-      <p>
-        Four predictable steps. No hidden modals, no silent failures, no
-        state that survives a crash. Every action is reversible or
-        logged — usually both.
-      </p>
-    </div>
-
-    <div class="flow">
-      <div class="flow-step">
-        <h3>Authenticate</h3>
-        <p>Enter credentials. Five failed attempts locks the account for
-           fifteen minutes. Passwords are bcrypt-hashed with a SHA-256
-           pre-hash, bypassing bcrypt's 72-byte truncation limit.</p>
-      </div>
-      <div class="flow-step">
-        <h3>Register Assets</h3>
-        <p>Catalogue a book with one form. New authors, categories, and
-           publishers are auto-created. Register members with
-           auto-generated codes and per-type operational limits.</p>
-      </div>
-      <div class="flow-step">
-        <h3>Execute Circulation</h3>
-        <p>Select an available book and an active member. The service
-           verifies stock, limits, duplicates, and expiry — then issues
-           inside a single SQLite transaction. Return reverses it.</p>
-      </div>
-      <div class="flow-step">
-        <h3>Report &amp; Archive</h3>
-        <p>Export the catalogue, overdue list, or fines as PDF or Excel.
-           Snapshots are taken automatically on shutdown and can be
-           restored from the Settings tab.</p>
-      </div>
-    </div>
-
-    <div class="code">
-      <div class="code-head">
-        <div class="traffic"><i></i><i></i><i></i></div>
-        <span>circulation_service.py — simplified</span>
-        <button class="copy" data-copy="#snippet-issue">COPY</button>
-      </div>
-<pre id="snippet-issue"><code><span class="c"># Every mutation starts with a permission gate.</span>
-<span class="k">def</span> <span class="t">issue</span>(self, *, book_id, member_id, loan_days=<span class="k">None</span>):
-    self._session.<span class="t">require</span>(<span class="s">"loan.issue"</span>)
-
-    book   = self._books.<span class="t">get</span>(book_id)
-    member = self._members.<span class="t">get</span>(member_id)
-
-    <span class="c"># --- business rules, all validated before persistence --------</span>
-    <span class="k">if</span> <span class="k">not</span> book.is_available:
-        <span class="k">raise</span> <span class="t">BusinessRuleError</span>(<span class="s">"No copies available."</span>)
-    <span class="k">if</span> self._loans.<span class="t">count_active_for_member</span>(member_id) &gt;= member.max_loans:
-        <span class="k">raise</span> <span class="t">BusinessRuleError</span>(<span class="s">"Loan limit reached."</span>)
-    <span class="k">if</span> self._loans.<span class="t">find_active</span>(book_id, member_id):
-        <span class="k">raise</span> <span class="t">BusinessRuleError</span>(<span class="s">"Duplicate active loan."</span>)
-
-    <span class="c"># --- atomic transaction: stock + loan together or not at all -</span>
-    <span class="k">with</span> self._loans.db.<span class="t">transaction</span>():
-        self._books.<span class="t">adjust_available</span>(book_id, -<span class="n">1</span>)
-        loan_id = self._loans.<span class="t">create</span>({...})
-
-    <span class="k">return</span> self._loans.<span class="t">get</span>(loan_id)</code></pre>
-    </div>
-  </div>
-</section>
-
-<!-- =========================================================
-     ARCHITECTURE
-     ========================================================= -->
-<section id="arch">
-  <div class="container">
-    <div class="section-head">
-      <span class="section-tag">// ARCHITECTURE</span>
-      <h2>Layered by <span class="accent">design</span>.</h2>
-      <p>
-        Dependencies point inward. The UI never touches SQL. Repositories
-        never contain business rules. Services own permissions, validation,
-        and transactions. This is what makes the codebase maintainable at
-        scale.
-      </p>
-    </div>
-
-    <div class="arch">
-      <div class="arch-layer">
-        <span class="l-tag">LAYER 1</span>
-        <span class="l-name">UI · app/ui/</span>
-        <span class="l-desc">CustomTkinter · views · dialogs · theme tokens</span>
-      </div>
-      <div class="arch-arrow">▼ ▼ ▼</div>
-
-      <div class="arch-layer">
-        <span class="l-tag">LAYER 2</span>
-        <span class="l-name">Services · app/services/</span>
-        <span class="l-desc">business rules · permission gates · transactions</span>
-      </div>
-      <div class="arch-arrow">▼ ▼ ▼</div>
-
-      <div class="arch-layer">
-        <span class="l-tag">LAYER 3</span>
-        <span class="l-name">Repositories · app/repositories/</span>
-        <span class="l-desc">SQL queries · row-to-model mapping</span>
-      </div>
-      <div class="arch-arrow">▼ ▼ ▼</div>
-
-      <div class="arch-layer">
-        <span class="l-tag">LAYER 4</span>
-        <span class="l-name">Database · app/database/</span>
-        <span class="l-desc">SQLite connection · WAL mode · migrations · schema</span>
-      </div>
-    </div>
-
-    <div class="grid grid-2" style="margin-top:var(--sp-7)">
-      <div class="panel">
-        <div class="icon">◆</div>
-        <h3>Security at the service layer</h3>
-        <p>Bypassing the UI does not bypass authorisation. Every mutating
-           method begins with <code>session.require()</code>, so an
-           operator cannot escalate privileges by editing configuration
-           files or calling repositories directly.</p>
-      </div>
-      <div class="panel">
-        <div class="icon">◆</div>
-        <h3>Dependency injection, no globals</h3>
-        <p>A single <code>Container.build()</code> wires configuration,
-           repositories, and services. Tests construct their own
-           container against a temporary database file — no shared state,
-           no monkey-patching, fully deterministic.</p>
-      </div>
-      <div class="panel">
-        <div class="icon">◆</div>
-        <h3>Atomic operations</h3>
-        <p>Issue and return wrap stock updates and loan writes in a
-           single <code>BEGIN IMMEDIATE</code> block. Available quantity
-           can never go negative, and a partial failure rolls back the
-           entire operation.</p>
-      </div>
-      <div class="panel">
-        <div class="icon">◆</div>
-        <h3>Audit trail</h3>
-        <p>Every create, update, delete, login, and password change is
-           appended to <code>activity_logs</code> with the actor,
-           action, entity type, entity ID, and details. Queryable from
-           the Reports module.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- =========================================================
-     DEPLOY
-     ========================================================= -->
-<section id="deploy">
-  <div class="container">
-    <div class="section-head">
-      <span class="section-tag">// DEPLOYMENT</span>
-      <h2>Deploy in <span class="accent">under a minute</span>.</h2>
-      <p>
-        Python 3.12+ and pip. Everything installs into an isolated
-        virtual environment — your global Python interpreter is never
-        touched. Works on Windows, macOS, and Linux.
-      </p>
-    </div>
-
-    <div class="code">
-      <div class="code-head">
-        <div class="traffic"><i></i><i></i><i></i></div>
-        <span>Windows CMD</span>
-        <button class="copy" data-copy="#snippet-cmd">COPY</button>
-      </div>
-<pre id="snippet-cmd"><code><span class="c">:: Clone the repository</span>
-git clone https://github.com/your-org/librarypro.git
-cd librarypro
-
-<span class="c">:: Create and activate an isolated environment</span>
-python -m venv .venv
-.venv\Scripts\activate
-
-<span class="c">:: Install pinned dependencies</span>
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-pip install -r requirements-dev.txt
-
-<span class="c">:: Initialise the database and seed demo data</span>
-python scripts\init_db.py
-python scripts\seed_demo.py --force
-
-<span class="c">:: Launch</span>
-python main.py</code></pre>
-    </div>
-
-    <div class="code">
-      <div class="code-head">
-        <div class="traffic"><i></i><i></i><i></i></div>
-        <span>PowerShell</span>
-        <button class="copy" data-copy="#snippet-ps">COPY</button>
-      </div>
-<pre id="snippet-ps"><code>git clone https://github.com/your-org/librarypro.git
-cd librarypro
-
-python -m venv .venv
-&amp; .venv\Scripts\Activate.ps1
-
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-pip install -r requirements-dev.txt
-
-python scripts\init_db.py
-python scripts\seed_demo.py --force
-python main.py</code></pre>
-    </div>
-
-    <div class="code">
-      <div class="code-head">
-        <div class="traffic"><i></i><i></i><i></i></div>
-        <span>macOS / Linux</span>
-        <button class="copy" data-copy="#snippet-bash">COPY</button>
-      </div>
-<pre id="snippet-bash"><code>git clone https://github.com/your-org/librarypro.git
-cd librarypro
-
-python3 -m venv .venv
-source .venv/bin/activate
-
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-pip install -r requirements-dev.txt
-
-python scripts/init_db.py
-python scripts/seed_demo.py --force
-python main.py</code></pre>
-    </div>
-
-    <h3 style="margin:var(--sp-7) 0 var(--sp-4);color:#fff;text-transform:uppercase;letter-spacing:.05em;font-size:1.05rem;">
-      Demo credentials
-    </h3>
-    <p style="color:var(--text-dim);margin-bottom:var(--sp-4);font-size:.95rem;">
-      Seeded by <code style="color:var(--amber)">python scripts/seed_demo.py</code>.
-      Change them immediately in any real deployment.
-    </p>
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Role</th><th>Username</th><th>Password</th><th>Scope</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><span class="badge blue">Administrator</span></td>
-            <td><code>admin</code></td>
-            <td><code>Admin@123</code></td>
-            <td>Full system access — users, settings, backups</td>
-          </tr>
-          <tr>
-            <td><span class="badge green">Librarian</span></td>
-            <td><code>librarian</code></td>
-            <td><code>Lib@12345</code></td>
-            <td>Day-to-day operations, cataloguing, reports</td>
-          </tr>
-          <tr>
-            <td><span class="badge amber">Assistant</span></td>
-            <td><code>assistant</code></td>
-            <td><code>Assist@123</code></td>
-            <td>Issue, return, and catalogue lookup only</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <p style="margin-top:var(--sp-5);color:var(--text-dim);font-size:.92rem;">
-      Prefer one-click? Run <code style="color:var(--amber)">run.bat</code>
-      on Windows. It creates the virtual environment, installs every
-      dependency, initialises the database, and launches the application.
-    </p>
-  </div>
-</section>
-
-<!-- =========================================================
-     INTEL / FAQ
-     ========================================================= -->
-<section id="intel">
-  <div class="container">
-    <div class="section-head">
-      <span class="section-tag">// OPERATIONAL INTELLIGENCE</span>
-      <h2>Frequently <span class="accent">asked</span>.</h2>
-      <p>
-        What operators ask before deploying LibraryPro into a live
-        environment. If your question isn't here, reach out — see the
-        contact section below.
-      </p>
-    </div>
-
-    <details class="faq" open>
-      <summary>Is this a real product or a demonstration?</summary>
-      <div class="body">
-        This page illustrates a proposed product direction. The public repository contains only this visual showcase; it does not include a runnable application, application backend, automated test suite, or verified Windows installer. Treat feature panels and sample content as illustrative, not as evidence of implemented functionality.
-      </div>
-    </details>
-
-    <details class="faq">
-      <summary>Does the target machine need Python installed?</summary>
-      <div class="body">
-        For development, yes — Python 3.12 or newer. For distribution,
-        no. Running <code>python scripts/build.py</code> produces a
-        self-contained <code>LibraryPro.exe</code> that runs on any
-        compatible Windows machine without Python, without pip, and
-        without the virtual environment.
-      </div>
-    </details>
-
-    <details class="faq">
-      <summary>Where does the application store its data?</summary>
-      <div class="body">
-        By default in <code>data/librarypro.db</code>, next to the
-        application. On packaged installs, set the environment variable
-        <code>LIBRARYPRO_DATA_DIR</code> to a per-user path such as
-        <code>%LOCALAPPDATA%\LibraryPro</code>, which keeps user data
-        outside the installation directory so upgrades never touch it.
-      </div>
-    </details>
-
-    <details class="faq">
-      <summary>How are credentials stored?</summary>
-      <div class="body">
-        Bcrypt at cost factor 12, with a SHA-256 pre-hash to sidestep
-        bcrypt's 72-byte input truncation. There is no plaintext, no
-        reversible encoding, and no MD5 anywhere in the codebase.
-        Accounts are locked for fifteen minutes after five consecutive
-        failed login attempts.
-      </div>
-    </details>
-
-    <details class="faq">
-      <summary>Can the system be extended without forking?</summary>
-      <div class="body">
-        Yes. Because the architecture is layered, adding a feature means
-        adding a repository method, a service method, and a view. The
-        rest of the codebase does not need to know. The full extension
-        pattern is documented in <code>docs/DEVELOPER_GUIDE.md</code>.
-      </div>
-    </details>
-
-    <details class="faq">
-      <summary>Is the code tested?</summary>
-      <div class="body">
-        Unit tests cover security, permissions, authentication, books,
-        and circulation. Integration tests exercise full issue-to-return
-        workflows plus database integrity and settings persistence. UI
-        smoke tests skip gracefully when no display is available. Run
-        <code>pytest -q</code> for the full suite.
-      </div>
-    </details>
-
-    <details class="faq">
-      <summary>What is the backup strategy?</summary>
-      <div class="body">
-        Automatic snapshots on clean application shutdown, plus manual
-        backups from the Settings module. The SQLite online-backup API
-        produces a consistent snapshot even while the application is
-        running. Restoration validates the file first, then takes a
-        pre-restore safety backup before swapping.
-      </div>
-    </details>
-
-    <details class="faq">
-      <summary>How do I get the full source code?</summary>
-      <div class="body">
-        The complete source tree contains over one hundred files —
-        application modules, tests, documentation, packaging scripts,
-        and installer configuration — and cannot be attached to a single
-        message. To request access, obtain a licence, or arrange a
-        demonstration, contact the operator directly at
-        <a href="mailto:bjr.xai@gmail.com" style="color:var(--acid)">bjr.xai@gmail.com</a>.
-      </div>
-    </details>
-
-    <details class="faq">
-      <summary>Is commercial licensing available?</summary>
-      <div class="body">
-        Yes. Commercial licences, redistribution rights, white-labelling,
-        and custom development are all negotiable. Contact
-        <a href="mailto:bjr.xai@gmail.com" style="color:var(--acid)">bjr.xai@gmail.com</a>
-        with a brief description of your use case and the number of
-        installations required.
-      </div>
-    </details>
-
-  </div>
-</section>
-
-<!-- =========================================================
-     CONTACT
-     ========================================================= -->
-<section id="contact">
-  <div class="container">
-    <div class="contact-block">
-      <span class="section-tag" style="margin-bottom:var(--sp-4)">// SECURE CHANNEL</span>
-      <h2>Request the full source</h2>
-      <p>
-        LibraryPro ships as a complete package of more than one hundred
-        files — application code, unit and integration tests, developer
-        documentation, packaging scripts, and an Inno Setup installer
-        configuration. Because this exceeds upload limits on most
-        channels, distribution is handled directly.
-      </p>
-      <p>
-        For access, licensing, a live demonstration, or to discuss a
-        custom build, contact the operator on the secure channel below.
-        Every request is answered personally.
-      </p>
-      <a class="email-pill" href="mailto:bjr.xai@gmail.com">
-        <span class="icon">✉</span>
-        <span>bjr.xai@gmail.com</span>
-      </a>
-      <p style="font-size:.85rem;color:var(--text-mute);margin-top:var(--sp-4);letter-spacing:.1em;font-family:var(--font-mono)">
-        RESPONSE WITHIN 24 HOURS &middot; ALL ENQUIRIES WELCOME
-      </p>
-    </div>
-  </div>
-</section>
-
-</main>
-
-<!-- =========================================================
-     FOOTER
-     ========================================================= -->
-<footer>
-  <div class="container">
-    <div class="cols">
-
-      <div>
-        <div style="color:var(--acid);font-weight:700;letter-spacing:.15em;margin-bottom:var(--sp-3)">
-          LIBRARYPRO
+    <section class="section alt" id="scope">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">01 / Original project scope</p>
+          <h2>The library workflows I had worked on.</h2>
+          <p>The previous LibraryPro project materials described the following functional areas. They are presented here as a historical record of the work and design; because the original source is unavailable, the current implementation and test coverage cannot be independently rechecked.</p>
         </div>
-        <p style="color:var(--text-dim);font-size:11px;line-height:1.7;margin:0">
-          Library management product concept and interface showcase.<br>
-          Python 3.12+ &middot; CustomTkinter &middot; SQLite.<br>
-          Built for institutions that take their data seriously.
-        </p>
+        <div class="grid">
+          <article class="card reveal"><span class="number">01</span><h3>Library dashboard</h3><p>A central view for titles, available copies, active members, overdue loans, outstanding fines, and recent activity.</p></article>
+          <article class="card reveal"><span class="number">02</span><h3>Book catalogue</h3><p>Book records organised around titles, authors, categories, publishers, accession details, and availability.</p></article>
+          <article class="card reveal"><span class="number">03</span><h3>Member records</h3><p>Member profiles, membership categories, account status, expiry tracking, and borrowing limits.</p></article>
+          <article class="card reveal"><span class="number">04</span><h3>Circulation workflow</h3><p>Book issue, return, and renewal flows with checks for available copies, duplicate loans, and membership validity.</p></article>
+          <article class="card reveal"><span class="number">05</span><h3>Overdue and fines</h3><p>Due-date handling, configurable fine rules, outstanding balances, and settlement records.</p></article>
+          <article class="card reveal"><span class="number">06</span><h3>User roles</h3><p>Separate administrator, librarian, and assistant responsibilities were part of the documented access-control design.</p></article>
+          <article class="card reveal"><span class="number">07</span><h3>Reports and exports</h3><p>Project scope included printable summaries for catalogue records, members, loans, overdue items, and fines.</p></article>
+          <article class="card reveal"><span class="number">08</span><h3>Backup and restore</h3><p>Local database backup and restore workflows were part of the earlier design notes.</p></article>
+          <article class="card reveal"><span class="number">09</span><h3>Quality and maintainability</h3><p>The project direction aimed for separated application layers, reusable services, validation, and automated checks.</p></article>
+        </div>
+        <div class="section-note reveal"><strong>Historical scope note:</strong> These descriptions reflect the previous project's goals and development notes. They are not a claim that a working build is currently available or that every listed behaviour has been re-tested.</div>
       </div>
+    </section>
 
-      <div>
-        <h4>Modules</h4>
-        <ul>
-          <li><a href="#systems">Dashboard</a></li>
-          <li><a href="#systems">Catalogue</a></li>
-          <li><a href="#systems">Circulation</a></li>
-          <li><a href="#systems">Reports</a></li>
-        </ul>
+    <section class="section" id="workflow">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">02 / Workflow design</p>
+          <h2>One connected library process.</h2>
+          <p>The original product direction focused on linking everyday library tasks into a coherent sequence instead of treating each screen as an isolated form.</p>
+        </div>
+        <div class="steps">
+          <article class="step reveal"><span class="step-no">STEP 01</span><h3>Register</h3><p>Create and maintain book records, member profiles, categories, and access roles.</p></article>
+          <article class="step reveal"><span class="step-no">STEP 02</span><h3>Circulate</h3><p>Check availability and eligibility before issuing, returning, or renewing a book.</p></article>
+          <article class="step reveal"><span class="step-no">STEP 03</span><h3>Reconcile</h3><p>Track due dates, overdue items, fine calculations, and member account balances.</p></article>
+          <article class="step reveal"><span class="step-no">STEP 04</span><h3>Review</h3><p>Prepare operational reports and preserve records through backup and restore procedures.</p></article>
+        </div>
       </div>
+    </section>
 
-      <div>
-        <h4>Documentation</h4>
-        <ul>
-          <li><a href="docs/INSTALLATION.md">Installation</a></li>
-          <li><a href="docs/ARCHITECTURE.md">Architecture</a></li>
-          <li><a href="docs/SECURITY.md">Security</a></li>
-          <li><a href="docs/TROUBLESHOOTING.md">Troubleshooting</a></li>
-        </ul>
+    <section class="section alt" id="architecture">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">03 / Technical direction</p>
+          <h2>Designed around clear application layers.</h2>
+          <p>The earlier project description outlined a Python desktop application with a dedicated interface, business-service layer, data-access layer, and local SQLite storage. This diagram records that intended architecture, not a currently available source tree.</p>
+        </div>
+        <div class="architecture">
+          <article class="architecture-card reveal">
+            <h3>Original technology direction</h3>
+            <p>Python for application logic, CustomTkinter for the desktop interface, and SQLite for local persistence. The project materials also described report generation, authentication, and backup workflows.</p>
+            <div class="stack"><div>01 · Desktop UI — CustomTkinter</div><div>02 · Application services — rules and validation</div><div>03 · Data access — repository pattern</div><div>04 · Persistence — SQLite database</div></div>
+          </article>
+          <article class="architecture-card reveal">
+            <h3>Engineering principles</h3>
+            <p>The design aimed to keep interface code separate from business rules and database operations, making features easier to test and maintain.</p>
+            <div class="stack"><div>Permission checks at the service boundary</div><div>Validation before data changes</div><div>Atomic circulation operations</div><div>Audit and recovery considerations</div></div>
+          </article>
+        </div>
       </div>
+    </section>
 
-      <div>
-        <h4>Contact</h4>
-        <ul>
-          <li><a href="mailto:bjr.xai@gmail.com">bjr.xai@gmail.com</a></li>
-          <li><a href="mailto:bjr.xai@gmail.com?subject=Licensing">Licensing</a></li>
-          <li><a href="mailto:bjr.xai@gmail.com?subject=Demo">Request demo</a></li>
-          <li><a href="mailto:bjr.xai@gmail.com?subject=Support">Support</a></li>
-        </ul>
+    <section class="section loss-section" id="history">
+      <div class="container loss-grid">
+        <div class="reveal">
+          <p class="eyebrow">04 / What happened</p>
+          <h2>The original application code was lost.</h2>
+          <p>I had spent time developing LibraryPro, but its original source code was later deleted/lost. The application files are not present in this public repository, so there is no honest way to offer the old build, demonstrate its live behaviour, or claim that its historical test suite still passes.</p>
+          <p>Rather than hide that history or imply that the old source is still available, this page preserves what the project was, what it was intended to cover, and the direction a future rebuild could take.</p>
+        </div>
+        <div class="loss-panel reveal">
+          <h3>Current project record</h3>
+          <div class="status-row"><span>Previous work</span><strong>Desktop library project</strong></div>
+          <div class="status-row"><span>Original application source</span><strong>Lost / deleted</strong></div>
+          <div class="status-row"><span>Public repository</span><strong>Historical page + README</strong></div>
+          <div class="status-row"><span>Runnable application</span><strong>Not available</strong></div>
+          <div class="status-row"><span>Verified current tests</span><strong>Not available</strong></div>
+          <div class="status-row"><span>Next possible step</span><strong>Rebuild from clean source</strong></div>
+        </div>
       </div>
+    </section>
 
+    <section class="section" id="rebuild">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">05 / Rebuild direction</p>
+          <h2>Make the next version more recoverable.</h2>
+          <p>A reconstruction should begin with a clean source repository, small testable milestones, and reliable backups. The checklist below is a proposed recovery plan—not a promise that the features already exist.</p>
+        </div>
+        <div class="checklist">
+          <div class="check reveal"><i>01</i><div><strong>Recreate the source structure</strong><span>Separate UI, services, data access, configuration, and tests.</span></div></div>
+          <div class="check reveal"><i>02</i><div><strong>Design the data model</strong><span>Define books, copies, members, loans, fines, users, and audit records.</span></div></div>
+          <div class="check reveal"><i>03</i><div><strong>Rebuild core workflows</strong><span>Implement authentication, catalogue, member management, circulation, and reporting.</span></div></div>
+          <div class="check reveal"><i>04</i><div><strong>Test and review security</strong><span>Add automated tests, validate permissions, and review data-handling boundaries.</span></div></div>
+          <div class="check reveal"><i>05</i><div><strong>Protect project history</strong><span>Use Git commits, remote backups, tagged releases, and documented recovery procedures.</span></div></div>
+          <div class="check reveal"><i>06</i><div><strong>Publish a verifiable release</strong><span>Include setup instructions, dependencies, test results, and a tested installer only when ready.</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="contact">
+      <div class="container">
+        <div class="contact reveal">
+          <p class="eyebrow">Project discussion</p>
+          <h2>The work is part of the story—even when the source is gone.</h2>
+          <p>For questions about the previous LibraryPro project, its design direction, or a possible reconstruction, contact TechValorPK. The current repository is an archive and does not distribute the original application.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="mailto:bjr.xai@gmail.com?subject=LibraryPro%20Project%20Discussion">Email TechValorPK ↗</a>
+            <a class="button secondary" href="https://github.com/xai-bjr/LibraryPro" target="_blank" rel="noopener noreferrer">Review the public archive ↗</a>
+            <a class="button secondary" href="https://xai-bjr.github.io/TechValorPK-Offical-website/" target="_blank" rel="noopener noreferrer">Main portfolio ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer">
+        <div><a class="brand" href="#top"><span class="brand-mark">LP</span><span>LIBRARYPRO<small>PROJECT HISTORY ARCHIVE</small></span></a><p>Original source lost. Project history preserved.</p></div>
+        <nav class="footer-links" aria-label="Footer navigation"><a href="#scope">Original scope</a><a href="#history">What happened</a><a href="#rebuild">Rebuild direction</a><a href="https://github.com/xai-bjr" target="_blank" rel="noopener noreferrer">GitHub profile ↗</a></nav>
+      </div>
+      <div class="copyright">© <span id="year"></span> TECHVALORPK · LIBRARYPRO HISTORICAL PROJECT ARCHIVE · NO INSTALLER AVAILABLE</div>
     </div>
+  </footer>
 
-    <div class="bottom">
-      <span>© 2026 LIBRARYPRO · ALL RIGHTS RESERVED</span>
-      <span>BUILD v1.0.0 · SESSION SECURE · <a href="#briefing">RETURN TO TOP ↑</a></span>
-    </div>
-  </div>
-</footer>
-
-<!-- =========================================================
-     THREE.JS SCENE
-     ========================================================= -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-(function () {
-  "use strict";
-
-  /* =========================================================
-     1. BOOT SEQUENCE
-     ========================================================= */
-  window.addEventListener("load", function () {
-    setTimeout(function () {
-      var b = document.getElementById("boot");
-      if (b) b.classList.add("hidden");
-    }, 2400);
-  });
-
-  /* =========================================================
-     2. THREE.JS SCENE
-     ========================================================= */
-  if (typeof THREE === "undefined") return;
-
-  var canvas = document.getElementById("scene");
-  var scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x03070a, 0.045);
-
-  var camera = new THREE.PerspectiveCamera(
-    55, window.innerWidth / window.innerHeight, 0.1, 200
-  );
-  camera.position.set(0, 1.2, 8);
-
-  var renderer = new THREE.WebGLRenderer({
-    canvas: canvas,
-    antialias: true,
-    alpha: true
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setClearColor(0x03070a, 1);
-
-  /* =========================================================
-     3. CENTRAL WIREFRAME OBJECT
-     ========================================================= */
-  var coreGeo = new THREE.IcosahedronGeometry(1.6, 1);
-  var coreMat = new THREE.MeshBasicMaterial({
-    color: 0x00ffc8,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.35
-  });
-  var core = new THREE.Mesh(coreGeo, coreMat);
-  core.position.set(2.6, 0.4, 0);
-  scene.add(core);
-
-  /* Outer shell — slowly counter-rotating */
-  var shellGeo = new THREE.IcosahedronGeometry(2.4, 0);
-  var shellMat = new THREE.MeshBasicMaterial({
-    color: 0x00ffc8,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.12
-  });
-  var shell = new THREE.Mesh(shellGeo, shellMat);
-  shell.position.copy(core.position);
-  scene.add(shell);
-
-  /* Inner solid — very subtle glow */
-  var innerGeo = new THREE.IcosahedronGeometry(0.9, 0);
-  var innerMat = new THREE.MeshBasicMaterial({
-    color: 0x00ffc8,
-    transparent: true,
-    opacity: 0.08,
-    wireframe: true
-  });
-  var inner = new THREE.Mesh(innerGeo, innerMat);
-  inner.position.copy(core.position);
-  scene.add(inner);
-
-  /* =========================================================
-     4. PARTICLE FIELD
-     ========================================================= */
-  var PARTICLES = 1400;
-  var positions = new Float32Array(PARTICLES * 3);
-  var colors = new Float32Array(PARTICLES * 3);
-
-  for (var i = 0; i < PARTICLES; i++) {
-    var r = 6 + Math.random() * 30;
-    var theta = Math.random() * Math.PI * 2;
-    var phi = Math.acos(2 * Math.random() - 1);
-
-    positions[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
-    positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta) * 0.4;
-    positions[i * 3 + 2] = r * Math.cos(phi);
-
-    var c = Math.random();
-    if (c < 0.7) {
-      colors[i * 3]     = 0.0; colors[i * 3 + 1] = 1.0; colors[i * 3 + 2] = 0.78;
-    } else if (c < 0.9) {
-      colors[i * 3]     = 0.0; colors[i * 3 + 1] = 0.77; colors[i * 3 + 2] = 1.0;
-    } else {
-      colors[i * 3]     = 1.0; colors[i * 3 + 1] = 0.69; colors[i * 3 + 2] = 0.13;
-    }
-  }
-
-  var pGeo = new THREE.BufferGeometry();
-  pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  pGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-
-  var pMat = new THREE.PointsMaterial({
-    size: 0.05,
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.75,
-    sizeAttenuation: true
-  });
-
-  var particles = new THREE.Points(pGeo, pMat);
-  scene.add(particles);
-
-  /* =========================================================
-     5. GRID FLOOR
-     ========================================================= */
-  var grid = new THREE.GridHelper(80, 40, 0x00ffc8, 0x003d32);
-  grid.material.transparent = true;
-  grid.material.opacity = 0.14;
-  grid.position.y = -3;
-  scene.add(grid);
-
-  /* =========================================================
-     6. MOUSE PARALLAX
-     ========================================================= */
-  var mouse = { x: 0, y: 0 };
-  var target = { x: 0, y: 0 };
-
-  window.addEventListener("mousemove", function (e) {
-    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-  });
-
-  window.addEventListener("touchmove", function (e) {
-    if (!e.touches.length) return;
-    var t = e.touches[0];
-    mouse.x = (t.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = -(t.clientY / window.innerHeight) * 2 + 1;
-  }, { passive: true });
-
-  /* =========================================================
-     7. RESIZE
-     ========================================================= */
-  window.addEventListener("resize", function () {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
-
-  /* =========================================================
-     8. ANIMATION LOOP
-     ========================================================= */
-  var clock = new THREE.Clock();
-
-  function animate() {
-    requestAnimationFrame(animate);
-
-    var t = clock.getElapsedTime();
-
-    /* Smooth mouse interpolation */
-    target.x += (mouse.x - target.x) * 0.045;
-    target.y += (mouse.y - target.y) * 0.045;
-
-    /* Rotate core */
-    core.rotation.y  += 0.0025;
-    core.rotation.x  += 0.0012;
-    core.rotation.z  += 0.0008;
-
-    shell.rotation.y -= 0.0011;
-    shell.rotation.x -= 0.0006;
-
-    inner.rotation.y += 0.0038;
-    inner.rotation.z -= 0.0018;
-
-    /* Gentle breathing of the shell */
-    var s = 1 + Math.sin(t * 0.6) * 0.02;
-    shell.scale.set(s, s, s);
-
-    /* Particle drift */
-    particles.rotation.y += 0.0004;
-    particles.rotation.x  = Math.sin(t * 0.05) * 0.03;
-
-    /* Camera responds to mouse */
-    camera.position.x += (target.x * 1.6 - camera.position.x) * 0.04;
-    camera.position.y += (target.y * 0.9 + 1.2 - camera.position.y) * 0.04;
-    camera.lookAt(0, 0.2, 0);
-
-    renderer.render(scene, camera);
-  }
-
-  animate();
-
-  /* =========================================================
-     9. COPY-TO-CLIPBOARD
-     ========================================================= */
-  document.querySelectorAll(".copy").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var src = document.querySelector(btn.dataset.copy);
-      if (!src) return;
-      var text = src.innerText || src.textContent;
-
-      var done = function () {
-        var prev = btn.textContent;
-        btn.textContent = "COPIED ✓";
-        setTimeout(function () { btn.textContent = prev; }, 1400);
-      };
-
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(done).catch(function () {
-          fallback(text); done();
+  <script>
+    (() => {
+      const toggle = document.getElementById("navToggle");
+      const nav = document.getElementById("navLinks");
+      if (toggle && nav) {
+        toggle.addEventListener("click", () => {
+          const open = nav.classList.toggle("open");
+          toggle.setAttribute("aria-expanded", String(open));
         });
-      } else {
-        fallback(text); done();
+        nav.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
+          nav.classList.remove("open");
+          toggle.setAttribute("aria-expanded", "false");
+        }));
       }
-    });
-  });
-
-  function fallback(text) {
-    var ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand("copy"); } catch (e) {}
-    document.body.removeChild(ta);
-  }
-
-})();
-</script>
-
+      const year = document.getElementById("year");
+      if (year) year.textContent = new Date().getFullYear();
+      const items = document.querySelectorAll(".reveal");
+      if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const observer = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        }, {threshold: 0.12});
+        items.forEach(item => observer.observe(item));
+      } else {
+        items.forEach(item => item.classList.add("visible"));
+      }
+    })();
+  </script>
 </body>
 </html>
