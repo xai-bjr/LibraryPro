@@ -10,8 +10,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#03070A">
-<meta name="description" content="LibraryPro — a production-ready Library Management System. Secure, modular, tested. Contact bjr.xai@gmail.com for access.">
-<title>LibraryPro // SECURE TERMINAL // Library Management System</title>
+<meta name="description" content="LibraryPro is a visual concept for a library-management application. The public repository currently contains a single-page showcase, not a deployable product.">
+<title>LibraryPro — Library Management Interface Concept | TechValorPK</title>
 
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
 
@@ -595,10 +595,14 @@ footer .bottom{
    17. TEXT SELECTION
    ============================================================ */
 ::selection{background:var(--acid);color:var(--bg)}
+
+.concept-status-note{position:fixed;right:16px;bottom:16px;z-index:9999;max-width:min(390px,calc(100vw - 32px));padding:10px 14px;border:1px solid rgba(255,190,80,.55);border-radius:10px;background:rgba(35,24,8,.96);color:#ffe5ad;box-shadow:0 12px 35px rgba(0,0,0,.35);font:600 11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.035em}
+@media(max-width:640px){.concept-status-note{right:10px;bottom:10px;max-width:calc(100vw - 20px);font-size:10px}}
 </style>
 </head>
 
 <body>
+<div class="concept-status-note" role="note">CONCEPT SHOWCASE — this public repository contains the visual page only, not a working application.</div>
 
 <!-- =========================================================
      BOOT SCREEN
@@ -669,17 +673,13 @@ footer .bottom{
       </h1>
 
       <p class="lead">
-        LibraryPro is a production-grade desktop library management system
-        engineered for real institutional deployments. Role-based access
-        control, atomic circulation transactions, cryptographic password
-        storage, and validated backups — assembled into a single hardened
-        Python application.
+        LibraryPro is a product and interface concept for a library-management application. This public repository currently contains the visual showcase only; it does not include the desktop application source code, database implementation, or test suite.
       </p>
 
       <div class="hero-cta">
-        <a class="btn btn-primary" href="#contact">📩 Request Access</a>
+        <a class="btn btn-primary" href="#contact">Discuss the concept</a>
         <a class="btn btn-ghost" href="#systems">Explore Systems</a>
-        <a class="btn btn-ghost" href="#deploy">View Deployment</a>
+        <a class="btn btn-ghost" href="#deploy">Review the concept</a>
       </div>
 
       <div class="hero-stats">
@@ -1116,12 +1116,7 @@ python main.py</code></pre>
     <details class="faq" open>
       <summary>Is this a real product or a demonstration?</summary>
       <div class="body">
-        LibraryPro is a production system. Every feature is implemented
-        end-to-end — service method, repository query, UI screen, and
-        test coverage. There are no placeholder buttons, no fake data
-        paths, and no unfinished modules. The default branch ships a
-        working PyInstaller configuration that produces a standalone
-        Windows executable.
+        This page illustrates a proposed product direction. The public repository contains only this visual showcase; it does not include a runnable application, application backend, automated test suite, or verified Windows installer. Treat feature panels and sample content as illustrative, not as evidence of implemented functionality.
       </div>
     </details>
 
@@ -1261,7 +1256,7 @@ python main.py</code></pre>
           LIBRARYPRO
         </div>
         <p style="color:var(--text-dim);font-size:11px;line-height:1.7;margin:0">
-          Production-ready Library Management System.<br>
+          Library management product concept and interface showcase.<br>
           Python 3.12+ &middot; CustomTkinter &middot; SQLite.<br>
           Built for institutions that take their data seriously.
         </p>
