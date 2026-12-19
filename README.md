@@ -37,7 +37,7 @@ pip install -r requirements.txt
 Create a strong application secret for the current PowerShell session:
 
 ~~~powershell
-$env:LIBRARYPRO_SECRET_KEY = py -c "import secrets; print(secrets.token_hex(32))"
+$env:LIBRARYPRO_SECRET_KEY = (py -c "import secrets; print(secrets.token_hex(32))")
 ~~~
 
 Create the first administrator. The command asks for a password and confirmation. Use at least 12 characters:
