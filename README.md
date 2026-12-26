@@ -1,6 +1,10 @@
 # LibraryPro — Library Management System
 
+[![Tests](https://github.com/xai-bjr/LibraryPro/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/xai-bjr/LibraryPro/actions/workflows/tests.yml) · [Project page](https://xai-bjr.github.io/LibraryPro/) · [MIT License](LICENSE)
+
 LibraryPro is a local-first library management application rebuilt as a clean implementation after the earlier application source was lost. The original project was described as a Python desktop application; this reconstruction uses **Flask + SQLite** so staff can use the system from a browser on the library computer or a private local network.
+
+**Deployment note:** the project page is a static showcase. The Flask application is not hosted as a public service by GitHub Pages; run the backend using the instructions below.
 
 > **Reconstruction notice:** this is a new implementation based on the documented project scope. It is not recovered original source code, and it does not claim to reproduce the exact old application's internals.
 
